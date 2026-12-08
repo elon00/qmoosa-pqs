@@ -3,9 +3,9 @@ Unit tests for Universal Quantum Execution Hub.
 Tests multi-model discovery, dynamic transpilation, auto-selection, and execution.
 """
 
-import unittest
-import sys
 import os
+import sys
+import unittest
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:

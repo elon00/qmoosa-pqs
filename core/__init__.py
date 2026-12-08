@@ -4,56 +4,77 @@ Autonomous Quantum Circuit AST, Constraint Solver, Transpiler, PQC Bridge,
 Declarative Qmod Functional Synthesis, REA Reverse Engineering, Raven RSI, and Fault-Tolerance.
 """
 
-from .ast_circuit import QuantumAST, GateNode, QuantumRegisterNode, ClassicalRegisterNode
+from .ast_circuit import (
+    ClassicalRegisterNode,
+    GateNode,
+    QuantumAST,
+    QuantumRegisterNode,
+)
 from .constraint_solver import ConstraintSolver, OptimizationPass
-from .transpiler import QiskitTranspiler, OriginPilotTranspiler, OpenQASMTranspiler, IonQJSONTranspiler, RigettiQuilTranspiler
-from .pqc_bridge import PQCBridge, PQCSecurityAssessment
-from .pqc_crypto import ML_KEM_768, ML_DSA_65, PQCKATRunner
+from .conway_engine import CellularGridRouter, ConwayAutomaton, ConwayEntropyGenerator
 from .execution_engine import QuantumExecutionEngine, SimulationResult
-from .conway_engine import ConwayAutomaton, CellularGridRouter, ConwayEntropyGenerator
-from .web4_bridge import Web4ReceiptManager
-from .qpu_adapter import OriginCloudLifecycleAdapter, IBMQCloudLifecycleAdapter
-from .qmod_synthesis import QmodModel, QmodSynthesisEngine, SynthesisConstraints, QmodRegister, QmodFunctionalBlock
-from .rea_engine import ReverseEngineerQuantumEngine, READecompilationReport, REASubroutineMatch
-from .raven_rsi import RavenRSIEngine, RSIPeepholeRule, RSIBenchmarkResult
 from .fault_tolerant import FaultTolerantResourceEstimator, FaultTolerantResourceReport
+from .pqc_bridge import PQCBridge, PQCSecurityAssessment
+from .pqc_crypto import ML_DSA_65, ML_KEM_768, PQCKATRunner
+from .qmod_synthesis import (
+    QmodFunctionalBlock,
+    QmodModel,
+    QmodRegister,
+    QmodSynthesisEngine,
+    SynthesisConstraints,
+)
+from .qpu_adapter import IBMQCloudLifecycleAdapter, OriginCloudLifecycleAdapter
+from .raven_rsi import RavenRSIEngine, RSIBenchmarkResult, RSIPeepholeRule
+from .rea_engine import (
+    READecompilationReport,
+    REASubroutineMatch,
+    ReverseEngineerQuantumEngine,
+)
+from .transpiler import (
+    IonQJSONTranspiler,
+    OpenQASMTranspiler,
+    OriginPilotTranspiler,
+    QiskitTranspiler,
+    RigettiQuilTranspiler,
+)
+from .web4_bridge import Web4ReceiptManager
 
 __all__ = [
-    "QuantumAST",
-    "GateNode",
-    "QuantumRegisterNode",
+    "ML_DSA_65",
+    "ML_KEM_768",
+    "CellularGridRouter",
     "ClassicalRegisterNode",
     "ConstraintSolver",
-    "OptimizationPass",
-    "QiskitTranspiler",
-    "OriginPilotTranspiler",
-    "OpenQASMTranspiler",
-    "IonQJSONTranspiler",
-    "RigettiQuilTranspiler",
-    "PQCBridge",
-    "PQCSecurityAssessment",
-    "ML_KEM_768",
-    "ML_DSA_65",
-    "PQCKATRunner",
-    "QuantumExecutionEngine",
-    "SimulationResult",
     "ConwayAutomaton",
-    "CellularGridRouter",
     "ConwayEntropyGenerator",
-    "Web4ReceiptManager",
-    "OriginCloudLifecycleAdapter",
-    "IBMQCloudLifecycleAdapter",
-    "QmodModel",
-    "QmodSynthesisEngine",
-    "SynthesisConstraints",
-    "QmodRegister",
-    "QmodFunctionalBlock",
-    "ReverseEngineerQuantumEngine",
-    "READecompilationReport",
-    "REASubroutineMatch",
-    "RavenRSIEngine",
-    "RSIPeepholeRule",
-    "RSIBenchmarkResult",
     "FaultTolerantResourceEstimator",
     "FaultTolerantResourceReport",
+    "GateNode",
+    "IBMQCloudLifecycleAdapter",
+    "IonQJSONTranspiler",
+    "OpenQASMTranspiler",
+    "OptimizationPass",
+    "OriginCloudLifecycleAdapter",
+    "OriginPilotTranspiler",
+    "PQCBridge",
+    "PQCKATRunner",
+    "PQCSecurityAssessment",
+    "QiskitTranspiler",
+    "QmodFunctionalBlock",
+    "QmodModel",
+    "QmodRegister",
+    "QmodSynthesisEngine",
+    "QuantumAST",
+    "QuantumExecutionEngine",
+    "QuantumRegisterNode",
+    "READecompilationReport",
+    "REASubroutineMatch",
+    "RSIBenchmarkResult",
+    "RSIPeepholeRule",
+    "RavenRSIEngine",
+    "ReverseEngineerQuantumEngine",
+    "RigettiQuilTranspiler",
+    "SimulationResult",
+    "SynthesisConstraints",
+    "Web4ReceiptManager",
 ]

@@ -21,37 +21,36 @@ Emits CERTIFIED_10_OF_10 ONLY when all 13 gates genuinely pass with real provide
 Otherwise halts with BLOCKED and exit code 2 (strictly fail-closed).
 """
 
+import hashlib
 import json
 import os
 import subprocess
 import sys
-import hashlib
-import time
-from pathlib import Path
 from datetime import datetime, timezone
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from core.ast_circuit import QuantumAST
-from core.transpiler import (
-    OpenQASMTranspiler,
-    OriginPilotTranspiler,
-    IonQJSONTranspiler,
-    RigettiQuilTranspiler,
-)
 from core.hardware_gateway import (
-    _load_env_file,
-    ProviderReceiptValidator,
-    ORIGIN_WUKONG_CALIBRATION,
     IBM_HERON_CALIBRATION,
+    ORIGIN_WUKONG_CALIBRATION,
+    ProviderReceiptValidator,
+    _load_env_file,
 )
 from core.qpu_adapter import (
-    OriginCloudLifecycleAdapter,
+    AWSBraketCloudLifecycleAdapter,
     IBMQCloudLifecycleAdapter,
     IonQCloudLifecycleAdapter,
-    AWSBraketCloudLifecycleAdapter,
+    OriginCloudLifecycleAdapter,
     RigettiCloudLifecycleAdapter,
+)
+from core.transpiler import (
+    IonQJSONTranspiler,
+    OpenQASMTranspiler,
+    OriginPilotTranspiler,
+    RigettiQuilTranspiler,
 )
 from core.universal_gateway import UniversalQuantumHub
 

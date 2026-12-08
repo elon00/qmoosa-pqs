@@ -6,8 +6,9 @@ and physical qubit overhead across Superconducting, Trapped Ion, and Neutral Ato
 """
 
 import math
-from typing import Dict, Any, Optional
-from .ast_circuit import QuantumAST, GateType
+from typing import Any
+
+from .ast_circuit import GateType, QuantumAST
 
 
 class PlatformFaultToleranceProfile:
@@ -84,7 +85,7 @@ class FaultTolerantResourceReport:
         self.space_time_volume_qubit_cycles = space_time_volume_qubit_cycles
         self.target_logical_error_rate = target_logical_error_rate
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "circuit_name": self.circuit_name,
             "logical_qubits": self.logical_qubits,
@@ -156,8 +157,7 @@ class FaultTolerantResourceEstimator:
 
         calculated_d = int(math.ceil((2 * required_exponent) - 1))
         # Surface code distance d must be an odd integer >= 3
-        if calculated_d < 3:
-            calculated_d = 3
+        calculated_d = max(calculated_d, 3)
         if calculated_d % 2 == 0:
             calculated_d += 1
 

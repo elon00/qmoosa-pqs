@@ -5,22 +5,30 @@ runs constraint optimization passes, transpiles to multi-hardware targets,
 and integrates REA Reverse Engineering, Raven AI RSI, and Surface Code Fault-Tolerance.
 """
 
-import re
 import math
-from typing import Dict, Any, List, Optional, Tuple
-from core.ast_circuit import QuantumAST, GateType
+import re
+from typing import Any
+
+from core.ast_circuit import QuantumAST
 from core.constraint_solver import ConstraintSolver
-from core.transpiler import QiskitTranspiler, OpenQASMTranspiler, OriginPilotTranspiler, IonQJSONTranspiler, RigettiQuilTranspiler
-from core.pqc_bridge import PQCBridge
-from core.execution_engine import QuantumExecutionEngine
 from core.conway_engine import CellularGridRouter
-from core.web4_bridge import Web4ReceiptManager
-from core.hardware_gateway import HardwareGatewayDispatcher, HardwareJobResult
-from core.qmod_synthesis import QmodModel, QmodSynthesisEngine, SynthesisConstraints
-from core.rea_engine import ReverseEngineerQuantumEngine, READecompilationReport
+from core.execution_engine import QuantumExecutionEngine
+from core.fault_tolerant import (
+    FaultTolerantResourceEstimator,
+)
+from core.hardware_gateway import HardwareGatewayDispatcher
+from core.pqc_bridge import PQCBridge
+from core.qmod_synthesis import QmodModel, QmodSynthesisEngine
 from core.raven_rsi import RavenRSIEngine
-from core.fault_tolerant import FaultTolerantResourceEstimator, FaultTolerantResourceReport
-from .telemetry import TelemetryRecorder, ExecutionTelemetry
+from core.rea_engine import ReverseEngineerQuantumEngine
+from core.transpiler import (
+    OpenQASMTranspiler,
+    OriginPilotTranspiler,
+    QiskitTranspiler,
+)
+from core.web4_bridge import Web4ReceiptManager
+
+from .telemetry import ExecutionTelemetry, TelemetryRecorder
 
 
 class QuantumAgent:
@@ -47,7 +55,7 @@ class QuantumAgent:
             return max(1, min(val, 16))
         return default
 
-    def synthesize(self, prompt: str) -> Dict[str, Any]:
+    def synthesize(self, prompt: str) -> dict[str, Any]:
         """Main autonomous Web 4.0 synthesis loop with live hardware backend execution and RSI/REA telemetry."""
         p_lower = prompt.lower()
         num_qubits = self.parse_qubit_count(prompt)
@@ -174,21 +182,21 @@ class QuantumAgent:
     # Next-Gen Agentic & Synthesis Helper API
     # ==========================================
 
-    def reverse_engineer(self, circuit_or_qasm: Any) -> Dict[str, Any]:
+    def reverse_engineer(self, circuit_or_qasm: Any) -> dict[str, Any]:
         """REA: Reverse engineer any circuit, QASM string, or Classiq JSON model."""
         report = self.rea_engine.reverse_engineer(circuit_or_qasm)
         return report.to_dict()
 
-    def run_rsi_cycle(self, iterations: int = 3) -> Dict[str, Any]:
+    def run_rsi_cycle(self, iterations: int = 3) -> dict[str, Any]:
         """Raven AI: Run a recursive self-improvement evolutionary optimization cycle."""
         return self.rsi_engine.run_rsi_cycle(iterations=iterations)
 
-    def estimate_fault_tolerance(self, ast: QuantumAST, platform: str = "superconducting") -> Dict[str, Any]:
+    def estimate_fault_tolerance(self, ast: QuantumAST, platform: str = "superconducting") -> dict[str, Any]:
         """Estimate surface code distance, lattice surgery patches, and physical qubit requirements."""
         report = FaultTolerantResourceEstimator.estimate(ast, platform_key=platform)
         return report.to_dict()
 
-    def synthesize_qmod(self, model: QmodModel) -> Tuple[QuantumAST, Dict[str, Any]]:
+    def synthesize_qmod(self, model: QmodModel) -> tuple[QuantumAST, dict[str, Any]]:
         """Synthesize a high-level declarative Qmod model into a QuantumAST."""
         return self.qmod_engine.synthesize(model)
 

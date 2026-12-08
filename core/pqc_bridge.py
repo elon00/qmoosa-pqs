@@ -5,19 +5,19 @@ NIST Security Category mappings (FIPS 203/204 Table 1), and operational
 cryptographic primitives for quantum-safe key exchange and digital signatures.
 """
 
-from typing import Dict, Any, List, Optional, Tuple
 import math
-import sys
 import os
+import sys
+from typing import Any
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 try:
-    from core.ast_circuit import QuantumAST, GateType
-    from core.pqc_crypto import ML_KEM_768, ML_DSA_65, PQCKATRunner
+    from core.ast_circuit import GateType, QuantumAST
+    from core.pqc_crypto import ML_DSA_65, ML_KEM_768, PQCKATRunner
 except ImportError:
-    from .ast_circuit import QuantumAST, GateType
-    from .pqc_crypto import ML_KEM_768, ML_DSA_65, PQCKATRunner
+    from .ast_circuit import QuantumAST
+    from .pqc_crypto import ML_DSA_65, ML_KEM_768, PQCKATRunner
 
 
 class PQCSecurityAssessment:
@@ -53,7 +53,7 @@ class PQCSecurityAssessment:
         self.ciphertext_or_sig_bytes = ciphertext_or_sig_bytes
         self.private_key_bytes = private_key_bytes
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "algorithm": self.algorithm_name,
             "standard": self.standard,
@@ -179,11 +179,11 @@ class PQCBridge:
         return cls.SCHEMES.get(scheme_name, cls.SCHEMES["ML-KEM-768"])
 
     @classmethod
-    def list_schemes(cls) -> List[Dict[str, Any]]:
+    def list_schemes(cls) -> list[dict[str, Any]]:
         return [v.to_dict() for v in cls.SCHEMES.values()]
 
     @classmethod
-    def execute_ml_kem_roundtrip(cls, seed: Optional[bytes] = None) -> Dict[str, Any]:
+    def execute_ml_kem_roundtrip(cls, seed: bytes | None = None) -> dict[str, Any]:
         """Executes real NIST FIPS 203 ML-KEM-768 key encapsulation and decapsulation."""
         ek, dk = ML_KEM_768.keygen(seed=seed)
         ct, ss_enc = ML_KEM_768.encaps(ek, seed=seed)
@@ -205,8 +205,8 @@ class PQCBridge:
 
     @classmethod
     def execute_ml_dsa_roundtrip(
-        cls, message: bytes = b"QMoosa-PQ PQC Quantum Bridge Verification Message", seed: Optional[bytes] = None
-    ) -> Dict[str, Any]:
+        cls, message: bytes = b"QMoosa-PQ PQC Quantum Bridge Verification Message", seed: bytes | None = None
+    ) -> dict[str, Any]:
         """Executes real NIST FIPS 204 ML-DSA-65 signature generation and verification."""
         pk, sk = ML_DSA_65.keygen(seed=seed)
         sig = ML_DSA_65.sign(sk, message)
@@ -231,7 +231,7 @@ class PQCBridge:
         }
 
     @classmethod
-    def run_all_kats(cls) -> Dict[str, Any]:
+    def run_all_kats(cls) -> dict[str, Any]:
         """Runs deterministic Known-Answer Tests across both ML-KEM-768 and ML-DSA-65."""
         return PQCKATRunner.run_all_kats()
 

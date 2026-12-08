@@ -3,9 +3,9 @@ Unit tests for QMoosa-PQS provider submission adapters and calibrated-emulation 
 These tests do not claim completed physical-QPU execution without provider result retrieval.
 """
 
-import unittest
-import sys
 import os
+import sys
+import unittest
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
@@ -13,14 +13,12 @@ if PROJECT_ROOT not in sys.path:
 
 from core.ast_circuit import QuantumAST
 from core.hardware_gateway import (
-    IBMQRuntimeGateway,
-    OriginQuantumGateway,
     HardwareGatewayDispatcher,
-    ProviderReceiptValidator,
-    IBM_HERON_CALIBRATION,
-    ORIGIN_WUKONG_CALIBRATION,
-    OriginCloudLifecycleAdapter,
     IBMQCloudLifecycleAdapter,
+    IBMQRuntimeGateway,
+    OriginCloudLifecycleAdapter,
+    OriginQuantumGateway,
+    ProviderReceiptValidator,
 )
 
 

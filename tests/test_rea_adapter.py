@@ -5,16 +5,15 @@ Validates path containment, command timeouts, structured evidence, and quantum d
 
 import os
 import sys
-import unittest
 import tempfile
-from pathlib import Path
+import unittest
 
 # Ensure project root is available
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from integrations.rea_adapter import REAAdapter, REASecurityError, REAInvestigationReport
+from integrations.rea_adapter import REAAdapter, REASecurityError
 
 
 class TestREAAdapter(unittest.TestCase):

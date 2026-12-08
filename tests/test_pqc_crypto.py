@@ -2,27 +2,27 @@
 Comprehensive Cryptographic KAT and Operational Unit Tests for NIST FIPS 203 & 204.
 """
 
-import unittest
-import sys
 import os
+import sys
+import unittest
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from core.pqc_crypto import (
-    ML_KEM_768,
-    ML_DSA_65,
-    PQCKATRunner,
-    KEM_EK_BYTES,
-    KEM_DK_BYTES,
-    KEM_CT_BYTES,
-    KEM_SS_BYTES,
-    DSA_PK_BYTES,
-    DSA_SK_BYTES,
-    DSA_SIG_BYTES,
-)
 from core.pqc_bridge import PQCBridge
+from core.pqc_crypto import (
+    DSA_PK_BYTES,
+    DSA_SIG_BYTES,
+    DSA_SK_BYTES,
+    KEM_CT_BYTES,
+    KEM_DK_BYTES,
+    KEM_EK_BYTES,
+    KEM_SS_BYTES,
+    ML_DSA_65,
+    ML_KEM_768,
+    PQCKATRunner,
+)
 
 
 class TestPQCCrypto(unittest.TestCase):

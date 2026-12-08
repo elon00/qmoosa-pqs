@@ -6,8 +6,10 @@ ancilla borrowing/uncomputation, and constraint-driven synthesis down to Quantum
 """
 
 import math
-from typing import List, Dict, Any, Optional, Tuple, Callable
-from .ast_circuit import QuantumAST, GateNode, GateType
+from collections.abc import Callable
+from typing import Any
+
+from .ast_circuit import QuantumAST
 
 
 class TargetGateSet:
@@ -25,9 +27,9 @@ class SynthesisConstraints:
 
     def __init__(
         self,
-        max_qubits: Optional[int] = None,
-        max_depth: Optional[int] = None,
-        max_two_qubit_gates: Optional[int] = None,
+        max_qubits: int | None = None,
+        max_depth: int | None = None,
+        max_two_qubit_gates: int | None = None,
         target_hardware: str = "generic",
         optimization_goal: str = "balanced",  # 'depth', 'qubits', 'fidelity', 'balanced'
         allow_approximate: bool = False,
@@ -41,7 +43,7 @@ class SynthesisConstraints:
         self.allow_approximate = allow_approximate
         self.approximation_epsilon = approximation_epsilon
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "max_qubits": self.max_qubits,
             "max_depth": self.max_depth,
@@ -61,9 +63,9 @@ class QmodRegister:
         self.size = size
         self.is_ancilla = is_ancilla
         self.is_dirty = is_dirty
-        self.qubit_indices: List[int] = []
+        self.qubit_indices: list[int] = []
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "name": self.name,
             "size": self.size,
@@ -76,13 +78,13 @@ class QmodRegister:
 class QmodFunctionalBlock:
     """Declarative block representing a functional algorithm subroutine."""
 
-    def __init__(self, block_type: str, name: str, registers: List[str], params: Optional[Dict[str, Any]] = None):
+    def __init__(self, block_type: str, name: str, registers: list[str], params: dict[str, Any] | None = None):
         self.block_type = block_type
         self.name = name
         self.registers = registers
         self.params = params or {}
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "block_type": self.block_type,
             "name": self.name,
@@ -100,17 +102,17 @@ class QmodModel:
 
     def __init__(self, name: str = "qmod_program"):
         self.name = name
-        self.registers: Dict[str, QmodRegister] = {}
-        self.blocks: List[QmodFunctionalBlock] = []
+        self.registers: dict[str, QmodRegister] = {}
+        self.blocks: list[QmodFunctionalBlock] = []
         self.constraints = SynthesisConstraints()
-        self.metadata: Dict[str, Any] = {}
+        self.metadata: dict[str, Any] = {}
 
     def add_register(self, name: str, size: int, is_ancilla: bool = False) -> QmodRegister:
         reg = QmodRegister(name, size, is_ancilla=is_ancilla)
         self.registers[name] = reg
         return reg
 
-    def add_block(self, block_type: str, name: str, registers: List[str], params: Optional[Dict[str, Any]] = None) -> "QmodModel":
+    def add_block(self, block_type: str, name: str, registers: list[str], params: dict[str, Any] | None = None) -> "QmodModel":
         self.blocks.append(QmodFunctionalBlock(block_type, name, registers, params))
         return self
 
@@ -121,7 +123,7 @@ class QmodModel:
     def total_logical_qubits(self) -> int:
         return sum(reg.size for reg in self.registers.values())
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "name": self.name,
             "total_logical_qubits": self.total_logical_qubits(),
@@ -139,16 +141,16 @@ class QmodSynthesisEngine:
     """
 
     def __init__(self):
-        self._synthesis_cache: Dict[str, Any] = {}
+        self._synthesis_cache: dict[str, Any] = {}
 
-    def synthesize(self, model: QmodModel) -> Tuple[QuantumAST, Dict[str, Any]]:
+    def synthesize(self, model: QmodModel) -> tuple[QuantumAST, dict[str, Any]]:
         """
         Synthesizes a declarative QmodModel into a concrete QuantumAST circuit
         honoring user constraints and target hardware capabilities.
         """
         # Step 1: Allocate qubit indices for all registers
         current_idx = 0
-        allocated_regs: Dict[str, List[int]] = {}
+        allocated_regs: dict[str, list[int]] = {}
         for reg_name, reg in model.registers.items():
             indices = list(range(current_idx, current_idx + reg.size))
             reg.qubit_indices = indices
@@ -165,8 +167,8 @@ class QmodSynthesisEngine:
             )
 
         ast = QuantumAST(num_qubits=total_qubits, name=model.name)
-        uncomputation_stack: List[Callable[[], None]] = []
-        synthesized_blocks_info: List[Dict[str, Any]] = []
+        uncomputation_stack: list[Callable[[], None]] = []
+        synthesized_blocks_info: list[dict[str, Any]] = []
 
         # Step 2: Sequentially expand functional blocks into gate representations
         for block in model.blocks:
@@ -196,9 +198,9 @@ class QmodSynthesisEngine:
         self,
         ast: QuantumAST,
         block: QmodFunctionalBlock,
-        reg_indices: List[List[int]],
+        reg_indices: list[list[int]],
         constraints: SynthesisConstraints,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Expands high-level functional blocks into concrete gate sequences."""
         b_type = block.block_type.lower()
         gate_count_before = len(ast.gates)
@@ -280,7 +282,7 @@ class QmodSynthesisEngine:
     # Algorithmic Primitive Synthesis Routines
     # ==========================================
 
-    def _synthesize_qft(self, ast: QuantumAST, qubits: List[int], inverse: bool = False):
+    def _synthesize_qft(self, ast: QuantumAST, qubits: list[int], inverse: bool = False):
         """Synthesizes exact Quantum Fourier Transform (QFT / IQFT)."""
         n = len(qubits)
         if not inverse:
@@ -311,7 +313,7 @@ class QmodSynthesisEngine:
                     ast.cx(qubits[i], qubits[j])
                 ast.h(qubits[i])
 
-    def _synthesize_grover_diffuser(self, ast: QuantumAST, qubits: List[int]):
+    def _synthesize_grover_diffuser(self, ast: QuantumAST, qubits: list[int]):
         """Synthesizes optimal Grover Diffusion Operator (H -> X -> Multi-Control Z -> X -> H)."""
         n = len(qubits)
         for q in qubits:
@@ -348,7 +350,7 @@ class QmodSynthesisEngine:
             ast.x(q)
             ast.h(q)
 
-    def _synthesize_grover_full(self, ast: QuantumAST, qubits: List[int], target_state: int, iterations: Optional[int]):
+    def _synthesize_grover_full(self, ast: QuantumAST, qubits: list[int], target_state: int, iterations: int | None):
         """Synthesizes complete Grover search algorithm with automated iterations."""
         n = len(qubits)
         # Uniform superposition
@@ -381,7 +383,7 @@ class QmodSynthesisEngine:
             # Diffuser
             self._synthesize_grover_diffuser(ast, qubits)
 
-    def _synthesize_adder(self, ast: QuantumAST, reg_a: List[int], reg_b: List[int]):
+    def _synthesize_adder(self, ast: QuantumAST, reg_a: list[int], reg_b: list[int]):
         """Synthesizes Draper QFT-based Quantum Adder (preserves qubits without requiring scratch ancillas)."""
         # Transform reg_b into Fourier basis
         self._synthesize_qft(ast, reg_b, inverse=False)
@@ -399,7 +401,7 @@ class QmodSynthesisEngine:
         # Invert QFT on reg_b
         self._synthesize_qft(ast, reg_b, inverse=True)
 
-    def _synthesize_multiplier(self, ast: QuantumAST, reg_a: List[int], reg_b: List[int], reg_out: List[int]):
+    def _synthesize_multiplier(self, ast: QuantumAST, reg_a: list[int], reg_b: list[int], reg_out: list[int]):
         """Synthesizes high-level modular quantum multiplier using shift-and-add."""
         for i, a_q in enumerate(reg_a):
             for j, b_q in enumerate(reg_b):
@@ -408,7 +410,7 @@ class QmodSynthesisEngine:
                     ast.cx(a_q, reg_out[out_idx])
                     ast.cx(b_q, reg_out[out_idx])
 
-    def _synthesize_qpe(self, ast: QuantumAST, counting_reg: List[int], target_reg: List[int], phase: float):
+    def _synthesize_qpe(self, ast: QuantumAST, counting_reg: list[int], target_reg: list[int], phase: float):
         """Synthesizes Quantum Phase Estimation (QPE)."""
         # Superposition on counting register
         for q in counting_reg:
@@ -428,7 +430,7 @@ class QmodSynthesisEngine:
         # Inverse QFT on counting register
         self._synthesize_qft(ast, counting_reg, inverse=True)
 
-    def _synthesize_vqe_ansatz(self, ast: QuantumAST, qubits: List[int], layers: int, entanglement: str):
+    def _synthesize_vqe_ansatz(self, ast: QuantumAST, qubits: list[int], layers: int, entanglement: str):
         """Synthesizes Hardware-Efficient Variational Quantum Eigensolver (VQE) parameterized ansatz."""
         for layer in range(layers):
             # Parametric single-qubit rotations Ry, Rz
@@ -453,7 +455,7 @@ class QmodSynthesisEngine:
         for q in qubits:
             ast.ry(q, 0.42)
 
-    def _synthesize_hhl(self, ast: QuantumAST, clock_reg: List[int], target_reg: List[int], ancilla_reg: List[int]):
+    def _synthesize_hhl(self, ast: QuantumAST, clock_reg: list[int], target_reg: list[int], ancilla_reg: list[int]):
         """Synthesizes Harrow-Hassidim-Lloyd (HHL) quantum algorithm block."""
         # 1. State preparation
         for q in target_reg:
@@ -468,7 +470,7 @@ class QmodSynthesisEngine:
         # 4. Inverse QPE uncomputation
         self._synthesize_qft(ast, clock_reg, inverse=False)
 
-    def _synthesize_state_prep(self, ast: QuantumAST, qubits: List[int], probabilities: List[float]):
+    def _synthesize_state_prep(self, ast: QuantumAST, qubits: list[int], probabilities: list[float]):
         """Synthesizes arbitrary quantum state preparation via unitary tree rotations."""
         if not probabilities:
             for q in qubits:
@@ -484,7 +486,7 @@ class QmodSynthesisEngine:
             if i > 0:
                 ast.cx(qubits[i - 1], q)
 
-    def _synthesize_modular_exp(self, ast: QuantumAST, base: int, exp_reg: List[int], target_reg: List[int]):
+    def _synthesize_modular_exp(self, ast: QuantumAST, base: int, exp_reg: list[int], target_reg: list[int]):
         """Synthesizes modular exponentiation block for Shor factoring."""
         for i, e_q in enumerate(exp_reg):
             power = (base ** (2 ** i))
@@ -495,7 +497,7 @@ class QmodSynthesisEngine:
                 ast.rz(t_q, -angle / 2)
                 ast.cx(e_q, t_q)
 
-    def _synthesize_pqc_lattice_oracle(self, ast: QuantumAST, qubits: List[int], dimension: int):
+    def _synthesize_pqc_lattice_oracle(self, ast: QuantumAST, qubits: list[int], dimension: int):
         """Synthesizes NIST FIPS 203/204 Post-Quantum lattice modular polynomial oracle."""
         for q in qubits:
             ast.h(q)

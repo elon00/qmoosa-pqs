@@ -5,7 +5,7 @@ and verified telemetry.
 """
 
 from .agent import QuantumAgent
-from .telemetry import TelemetryRecorder, ExecutionTelemetry
 from .agentic_orchestrator import AgenticQuantumSwarm, AgenticSwarmResult
+from .telemetry import ExecutionTelemetry, TelemetryRecorder
 
-__all__ = ["QuantumAgent", "TelemetryRecorder", "ExecutionTelemetry", "AgenticQuantumSwarm", "AgenticSwarmResult"]
+__all__ = ["AgenticQuantumSwarm", "AgenticSwarmResult", "ExecutionTelemetry", "QuantumAgent", "TelemetryRecorder"]

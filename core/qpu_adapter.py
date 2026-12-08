@@ -10,15 +10,15 @@ Enforces the full provider execution lifecycle:
 5. independent_re_query()  - Out-of-band direct HTTP re-query confirming state and backend
 """
 
-import os
-import json
-import time
-import ssl
 import hashlib
-import urllib.request
+import json
+import os
+import ssl
+import time
 import urllib.error
-from typing import Dict, Any, Optional, Tuple
+import urllib.request
 from datetime import datetime, timezone
+from typing import Any
 
 
 def _get_ssl_context() -> ssl.SSLContext:
@@ -35,11 +35,11 @@ class OriginCloudLifecycleAdapter:
 
     DEFAULT_BASE = "https://qcloud.originqc.com.cn/api"
 
-    def __init__(self, api_key: Optional[str] = None, api_base: Optional[str] = None):
+    def __init__(self, api_key: str | None = None, api_base: str | None = None):
         self.api_key = api_key if api_key is not None else os.environ.get("ORIGIN_API_KEY", "")
         self.api_base = api_base or self.DEFAULT_BASE
 
-    def probe(self) -> Dict[str, Any]:
+    def probe(self) -> dict[str, Any]:
         """Probes endpoint for real network connectivity and credential validity."""
         endpoint = f"{self.api_base}/task/submit"
         ctx = _get_ssl_context()
@@ -103,7 +103,7 @@ class OriginCloudLifecycleAdapter:
                 "error": f"{type(e).__name__}: {e}",
             }
 
-    def submit(self, script_qrunes: str, shots: int = 1024, chip_id: int = 72) -> Dict[str, Any]:
+    def submit(self, script_qrunes: str, shots: int = 1024, chip_id: int = 72) -> dict[str, Any]:
         """Submits QRunes quantum circuit to Origin Cloud and retrieves provider taskId."""
         if not self.api_key:
             raise ValueError("Cannot submit: ORIGIN_API_KEY is missing or empty.")
@@ -150,7 +150,7 @@ class OriginCloudLifecycleAdapter:
             "raw_response": body,
         }
 
-    def poll(self, task_id: str, timeout_seconds: int = 180, interval_seconds: int = 3) -> Dict[str, Any]:
+    def poll(self, task_id: str, timeout_seconds: int = 180, interval_seconds: int = 3) -> dict[str, Any]:
         """Polls Origin Cloud for task completion."""
         endpoint = f"{self.api_base}/task/detail"
         ctx = _get_ssl_context()
@@ -181,7 +181,7 @@ class OriginCloudLifecycleAdapter:
 
         return {"status": "TIMEOUT", "detail": {}, "raw": {}}
 
-    def get_result(self, task_id: str, poll_detail: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def get_result(self, task_id: str, poll_detail: dict[str, Any] | None = None) -> dict[str, Any]:
         """Fetches and normalizes raw hardware measurement counts."""
         detail = poll_detail or {}
         raw_counts = detail.get("taskResult") or detail.get("result") or detail.get("qRunesResult")
@@ -211,7 +211,7 @@ class OriginCloudLifecycleAdapter:
             "raw_detail": detail,
         }
 
-    def independent_re_query(self, task_id: str) -> Dict[str, Any]:
+    def independent_re_query(self, task_id: str) -> dict[str, Any]:
         """Conducts an independent HTTP network query to verify job state and identity."""
         endpoint = f"{self.api_base}/task/detail"
         ctx = ssl.create_default_context()
@@ -264,12 +264,12 @@ class IBMQCloudLifecycleAdapter:
 
     DEFAULT_BASE = "https://quantum.cloud.ibm.com/api/v1"
 
-    def __init__(self, api_token: Optional[str] = None, crn: Optional[str] = None, api_base: Optional[str] = None):
+    def __init__(self, api_token: str | None = None, crn: str | None = None, api_base: str | None = None):
         self.api_token = api_token if api_token is not None else os.environ.get("IBMQ_TOKEN", "")
         self.crn = crn or os.environ.get("IBMQ_CRN", "")
         self.api_base = api_base or self.DEFAULT_BASE
 
-    def _headers(self) -> Dict[str, str]:
+    def _headers(self) -> dict[str, str]:
         headers = {
             "Authorization": f"Bearer {self.api_token}",
             "Content-Type": "application/json",
@@ -279,7 +279,7 @@ class IBMQCloudLifecycleAdapter:
             headers["Service-CRN"] = self.crn
         return headers
 
-    def probe(self) -> Dict[str, Any]:
+    def probe(self) -> dict[str, Any]:
         """Probes IBM Quantum API for real network connectivity and credential validity."""
         endpoint = f"{self.api_base}/jobs"
         ctx = _get_ssl_context()
@@ -319,7 +319,7 @@ class IBMQCloudLifecycleAdapter:
                 "error": f"{type(e).__name__}: {e}",
             }
 
-    def submit(self, circuit_qasm: str, shots: int = 1024, backend: str = "ibm_heron") -> Dict[str, Any]:
+    def submit(self, circuit_qasm: str, shots: int = 1024, backend: str = "ibm_heron") -> dict[str, Any]:
         """Submits OpenQASM circuit to IBM Quantum Runtime and retrieves provider job_id."""
         if not self.api_token:
             raise ValueError("Cannot submit: IBMQ_TOKEN is missing or empty.")
@@ -354,7 +354,7 @@ class IBMQCloudLifecycleAdapter:
             "raw_response": body,
         }
 
-    def poll(self, job_id: str, timeout_seconds: int = 300, interval_seconds: int = 5) -> Dict[str, Any]:
+    def poll(self, job_id: str, timeout_seconds: int = 300, interval_seconds: int = 5) -> dict[str, Any]:
         """Polls IBM Quantum for job completion."""
         endpoint = f"{self.api_base}/jobs/{job_id}"
         ctx = _get_ssl_context()
@@ -380,7 +380,7 @@ class IBMQCloudLifecycleAdapter:
 
         return {"status": "TIMEOUT", "detail": {}}
 
-    def get_result(self, job_id: str) -> Dict[str, Any]:
+    def get_result(self, job_id: str) -> dict[str, Any]:
         """Fetches and normalizes raw hardware measurement counts."""
         endpoint = f"{self.api_base}/jobs/{job_id}/results"
         ctx = _get_ssl_context()
@@ -409,7 +409,7 @@ class IBMQCloudLifecycleAdapter:
             "raw_result": body,
         }
 
-    def independent_re_query(self, job_id: str) -> Dict[str, Any]:
+    def independent_re_query(self, job_id: str) -> dict[str, Any]:
         """Conducts an independent HTTP network query to verify job state and identity."""
         endpoint = f"{self.api_base}/jobs/{job_id}"
         ctx = ssl.create_default_context()
@@ -461,18 +461,18 @@ class IonQCloudLifecycleAdapter:
 
     DEFAULT_BASE = "https://api.ionq.co/v0.3"
 
-    def __init__(self, api_key: Optional[str] = None, api_base: Optional[str] = None):
+    def __init__(self, api_key: str | None = None, api_base: str | None = None):
         self.api_key = api_key if api_key is not None else os.environ.get("IONQ_API_KEY", "")
         self.api_base = api_base or self.DEFAULT_BASE
 
-    def _headers(self) -> Dict[str, str]:
+    def _headers(self) -> dict[str, str]:
         return {
             "Authorization": f"apiKey {self.api_key}",
             "Content-Type": "application/json",
             "User-Agent": "QMoosa-PQS/Universal-Quantum-Hub",
         }
 
-    def probe(self) -> Dict[str, Any]:
+    def probe(self) -> dict[str, Any]:
         """Probes IonQ Quantum Cloud for live network connectivity and API key validity."""
         endpoint = f"{self.api_base}/backends"
         ctx = _get_ssl_context()
@@ -512,7 +512,7 @@ class IonQCloudLifecycleAdapter:
                 "error": f"{type(e).__name__}: {e}",
             }
 
-    def submit(self, circuit_input: Any, shots: int = 1024, target: str = "aria-1") -> Dict[str, Any]:
+    def submit(self, circuit_input: Any, shots: int = 1024, target: str = "aria-1") -> dict[str, Any]:
         """Submits quantum circuit to IonQ trapped-ion hardware."""
         if not self.api_key:
             raise ValueError("Cannot submit: IONQ_API_KEY is missing or empty.")
@@ -545,7 +545,7 @@ class IonQCloudLifecycleAdapter:
             "raw_response": body,
         }
 
-    def poll(self, job_id: str, timeout_seconds: int = 300, interval_seconds: int = 5) -> Dict[str, Any]:
+    def poll(self, job_id: str, timeout_seconds: int = 300, interval_seconds: int = 5) -> dict[str, Any]:
         """Polls IonQ for job completion."""
         endpoint = f"{self.api_base}/jobs/{job_id}"
         ctx = _get_ssl_context()
@@ -568,7 +568,7 @@ class IonQCloudLifecycleAdapter:
 
         return {"status": "TIMEOUT", "detail": {}}
 
-    def get_result(self, job_id: str, poll_detail: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def get_result(self, job_id: str, poll_detail: dict[str, Any] | None = None) -> dict[str, Any]:
         """Fetches normalized measurement counts from IonQ."""
         detail = poll_detail or {}
         data = detail.get("data", {})
@@ -600,7 +600,7 @@ class IonQCloudLifecycleAdapter:
             "raw_result": histogram,
         }
 
-    def independent_re_query(self, job_id: str) -> Dict[str, Any]:
+    def independent_re_query(self, job_id: str) -> dict[str, Any]:
         """Independent HTTP query verifying job completion and authenticity directly on IonQ."""
         endpoint = f"{self.api_base}/jobs/{job_id}"
         ctx = ssl.create_default_context()
@@ -645,7 +645,7 @@ class AWSBraketCloudLifecycleAdapter:
         self.secret_key = os.environ.get("AWS_SECRET_ACCESS_KEY", "")
         self.region = os.environ.get("AWS_DEFAULT_REGION", region)
 
-    def probe(self) -> Dict[str, Any]:
+    def probe(self) -> dict[str, Any]:
         """Probes AWS Braket service reachability."""
         endpoint = f"https://braket.{self.region}.amazonaws.com"
         ctx = _get_ssl_context()
@@ -692,10 +692,10 @@ class RigettiCloudLifecycleAdapter:
 
     DEFAULT_BASE = "https://api.rigetti.com/qcs/v1"
 
-    def __init__(self, api_key: Optional[str] = None):
+    def __init__(self, api_key: str | None = None):
         self.api_key = api_key or os.environ.get("RIGETTI_API_KEY", "")
 
-    def probe(self) -> Dict[str, Any]:
+    def probe(self) -> dict[str, Any]:
         """Probes Rigetti QCS API endpoint reachability."""
         endpoint = f"{self.DEFAULT_BASE}/quantum-processors"
         ctx = _get_ssl_context()
