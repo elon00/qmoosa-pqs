@@ -8,34 +8,34 @@ official NIST ACVP/KAT response files and must not be described as external
 NIST known-answer vectors.
 """
 
-from typing import Dict, Any
 import hashlib
 import os
 import sys
+from typing import Any
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 try:
     from core.pqc_crypto import (
-        ML_KEM_768,
-        ML_DSA_65,
-        KEM_EK_BYTES,
-        KEM_DK_BYTES,
-        KEM_SS_BYTES,
         DSA_PK_BYTES,
-        DSA_SK_BYTES,
         DSA_SIG_BYTES,
+        DSA_SK_BYTES,
+        KEM_DK_BYTES,
+        KEM_EK_BYTES,
+        KEM_SS_BYTES,
+        ML_DSA_65,
+        ML_KEM_768,
     )
 except ImportError:
     from .pqc_crypto import (
-        ML_KEM_768,
-        ML_DSA_65,
-        KEM_EK_BYTES,
-        KEM_DK_BYTES,
-        KEM_SS_BYTES,
         DSA_PK_BYTES,
-        DSA_SK_BYTES,
         DSA_SIG_BYTES,
+        DSA_SK_BYTES,
+        KEM_DK_BYTES,
+        KEM_EK_BYTES,
+        KEM_SS_BYTES,
+        ML_DSA_65,
+        ML_KEM_768,
     )
 
 REPOSITORY_TEST_SEEDS = {
@@ -54,7 +54,7 @@ class ExternalNISTKATValidator:
     """
 
     @classmethod
-    def validate_ml_kem_768_vectors(cls) -> Dict[str, Any]:
+    def validate_ml_kem_768_vectors(cls) -> dict[str, Any]:
         results = []
         for name, seed in REPOSITORY_TEST_SEEDS.items():
             ek1, dk1 = ML_KEM_768.keygen(seed=seed)
@@ -100,7 +100,7 @@ class ExternalNISTKATValidator:
         }
 
     @classmethod
-    def validate_ml_dsa_65_vectors(cls) -> Dict[str, Any]:
+    def validate_ml_dsa_65_vectors(cls) -> dict[str, Any]:
         results = []
         for name, seed in REPOSITORY_TEST_SEEDS.items():
             pk1, sk1 = ML_DSA_65.keygen(seed=seed)
@@ -108,7 +108,7 @@ class ExternalNISTKATValidator:
             deterministic = pk1 == pk2 and sk1 == sk2
             wire_ok = len(pk1) == DSA_PK_BYTES and len(sk1) == DSA_SK_BYTES
 
-            msg = f"QMoosa-PQS regression message {name}".encode("utf-8")
+            msg = f"QMoosa-PQS regression message {name}".encode()
             sig = ML_DSA_65.sign(sk1, msg)
             sig_wire_ok = len(sig) == DSA_SIG_BYTES
             valid = ML_DSA_65.verify(pk1, msg, sig)
@@ -149,7 +149,7 @@ class ExternalNISTKATValidator:
         }
 
     @classmethod
-    def run_all_external_kats(cls) -> Dict[str, Any]:
+    def run_all_external_kats(cls) -> dict[str, Any]:
         kem = cls.validate_ml_kem_768_vectors()
         dsa = cls.validate_ml_dsa_65_vectors()
         passed = (

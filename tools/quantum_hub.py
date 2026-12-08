@@ -4,23 +4,21 @@ QMoosa-PQS Universal Quantum Hub CLI.
 Multi-model manager, validator, and runner across all quantum computer backends.
 """
 
-import sys
-import os
 import argparse
-import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from core.ast_circuit import QuantumAST
-from core.universal_gateway import UniversalQuantumHub
 from core.transpiler import (
+    IonQJSONTranspiler,
     OpenQASMTranspiler,
     OriginPilotTranspiler,
-    IonQJSONTranspiler,
     RigettiQuilTranspiler,
 )
+from core.universal_gateway import UniversalQuantumHub
 
 
 def print_status_table():

@@ -11,9 +11,9 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from integrations.classiq_adapter import ClassiqAdapter, ClassiqAdapterStatus, QuantumPassManager
-from core.qmod_synthesis import QmodModel, SynthesisConstraints
 from core.ast_circuit import QuantumAST
+from core.qmod_synthesis import QmodModel
+from integrations.classiq_adapter import ClassiqAdapter, ClassiqAdapterStatus
 
 
 class TestClassiqAdapter(unittest.TestCase):

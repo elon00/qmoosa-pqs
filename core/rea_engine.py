@@ -5,12 +5,16 @@ Classiq Qmod models, and gate-level representations into high-level functional s
 causal dependency DAGs, detected algorithmic subroutines, and re-synthesizable models.
 """
 
-import re
 import json
 import math
-from typing import List, Dict, Any, Optional, Tuple, Set
-from .ast_circuit import QuantumAST, GateNode, GateType
-from .qmod_synthesis import QmodModel, QmodFunctionalBlock, SynthesisConstraints, QmodSynthesisEngine
+import re
+from typing import Any
+
+from .ast_circuit import GateNode, GateType, QuantumAST
+from .qmod_synthesis import (
+    QmodModel,
+    QmodSynthesisEngine,
+)
 
 
 class REASubroutineMatch:
@@ -19,11 +23,11 @@ class REASubroutineMatch:
     def __init__(
         self,
         subroutine_name: str,
-        qubits: List[int],
+        qubits: list[int],
         start_gate_idx: int,
         end_gate_idx: int,
         confidence: float,
-        metadata: Optional[Dict[str, Any]] = None,
+        metadata: dict[str, Any] | None = None,
     ):
         self.subroutine_name = subroutine_name
         self.qubits = sorted(list(set(qubits)))
@@ -32,7 +36,7 @@ class REASubroutineMatch:
         self.confidence = confidence
         self.metadata = metadata or {}
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "subroutine_name": self.subroutine_name,
             "qubits": self.qubits,
@@ -51,11 +55,11 @@ class READecompilationReport:
         total_qubits: int,
         total_gates: int,
         depth: int,
-        detected_subroutines: List[REASubroutineMatch],
+        detected_subroutines: list[REASubroutineMatch],
         causal_layers: int,
         uncomputation_pairs_detected: int,
         inferred_intent: str,
-        reconstructed_qmod: Optional[QmodModel] = None,
+        reconstructed_qmod: QmodModel | None = None,
     ):
         self.source_format = source_format
         self.total_qubits = total_qubits
@@ -67,7 +71,7 @@ class READecompilationReport:
         self.inferred_intent = inferred_intent
         self.reconstructed_qmod = reconstructed_qmod
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "source_format": self.source_format,
             "total_qubits": self.total_qubits,
@@ -96,7 +100,7 @@ class ReverseEngineerQuantumEngine:
         lines = [line.strip() for line in qasm_str.split("\n") if line.strip() and not line.strip().startswith("//")]
         
         num_qubits = 1
-        gates: List[GateNode] = []
+        gates: list[GateNode] = []
 
         # Find qubit register declaration (qreg q[N]; or qubit[N] q;)
         for line in lines:
@@ -256,9 +260,9 @@ class ReverseEngineerQuantumEngine:
     # Decompilation Pattern Matching Heuristics
     # ==========================================
 
-    def _detect_subroutines(self, ast: QuantumAST) -> List[REASubroutineMatch]:
+    def _detect_subroutines(self, ast: QuantumAST) -> list[REASubroutineMatch]:
         """Detects known quantum algorithmic idioms in gate sequence."""
-        matches: List[REASubroutineMatch] = []
+        matches: list[REASubroutineMatch] = []
         gates = ast.gates
         n_gates = len(gates)
         if n_gates == 0:
@@ -281,7 +285,7 @@ class ReverseEngineerQuantumEngine:
                     )
 
         # 2. Detect GHZ Entanglement Cascade: H(0) followed by sequential CX(0, 1), CX(1, 2) or CX(0, k)
-        ghz_qubits: Set[int] = set()
+        ghz_qubits: set[int] = set()
         ghz_start = -1
         ghz_end = -1
         for i, g in enumerate(gates):
@@ -336,7 +340,7 @@ class ReverseEngineerQuantumEngine:
 
         return matches
 
-    def _find_diffuser_pattern(self, gates: List[GateNode]) -> Optional[REASubroutineMatch]:
+    def _find_diffuser_pattern(self, gates: list[GateNode]) -> REASubroutineMatch | None:
         """Detects Grover diffuser symmetry in gate list."""
         h_starts = [i for i, g in enumerate(gates) if g.gate_type == GateType.H]
         x_after = [i for i, g in enumerate(gates) if g.gate_type == GateType.X]
@@ -351,7 +355,7 @@ class ReverseEngineerQuantumEngine:
             )
         return None
 
-    def _find_qft_pattern(self, gates: List[GateNode], num_qubits: int) -> Optional[REASubroutineMatch]:
+    def _find_qft_pattern(self, gates: list[GateNode], num_qubits: int) -> REASubroutineMatch | None:
         """Detects Quantum Fourier Transform structure."""
         h_count = sum(1 for g in gates if g.gate_type == GateType.H)
         rz_count = sum(1 for g in gates if g.gate_type in (GateType.RZ, GateType.PHASE))
@@ -367,7 +371,7 @@ class ReverseEngineerQuantumEngine:
             )
         return None
 
-    def _find_pqc_pattern(self, gates: List[GateNode], num_qubits: int) -> Optional[REASubroutineMatch]:
+    def _find_pqc_pattern(self, gates: list[GateNode], num_qubits: int) -> REASubroutineMatch | None:
         """Detects Post-Quantum Cryptography lattice polynomial mixing pattern."""
         has_t_or_pi8 = any(g.gate_type == GateType.T or (g.gate_type == GateType.RZ and any(abs(p - math.pi / 8) < 1e-4 for p in g.params)) for g in gates)
         if has_t_or_pi8:
@@ -383,7 +387,7 @@ class ReverseEngineerQuantumEngine:
 
     def _calculate_causal_layers(self, ast: QuantumAST) -> int:
         """Computes parallel execution DAG layers."""
-        qubit_layer: Dict[int, int] = {q: 0 for q in range(ast.num_qubits)}
+        qubit_layer: dict[int, int] = {q: 0 for q in range(ast.num_qubits)}
         for g in ast.gates:
             qubits = g.all_qubits
             current_max = max(qubit_layer.get(q, 0) for q in qubits) if qubits else 0
@@ -404,7 +408,7 @@ class ReverseEngineerQuantumEngine:
                 pairs += 1
         return pairs
 
-    def _infer_intent(self, ast: QuantumAST, subroutines: List[REASubroutineMatch]) -> str:
+    def _infer_intent(self, ast: QuantumAST, subroutines: list[REASubroutineMatch]) -> str:
         """Synthesizes high-level human-readable intent from detected patterns."""
         if not subroutines:
             return f"Arbitrary {ast.num_qubits}-qubit quantum transform"
@@ -417,16 +421,16 @@ class ReverseEngineerQuantumEngine:
         if "Quantum_Fourier_Transform" in names:
             return f"Quantum Fourier Transform (QFT) algorithmic block on {ast.num_qubits} qubits"
         if "PQC_Lattice_Oracle" in names:
-            return f"NIST FIPS 203/204 Post-Quantum Cryptographic lattice oracle"
+            return "NIST FIPS 203/204 Post-Quantum Cryptographic lattice oracle"
         if "Bell_State_Pair" in names:
-            return f"Bell State Einstein-Podolsky-Rosen (EPR) entangled pair"
+            return "Bell State Einstein-Podolsky-Rosen (EPR) entangled pair"
 
         return f"Hybrid Quantum Routine combining: {', '.join(set(names))}"
 
     def _reconstruct_qmod_model(
         self,
         ast: QuantumAST,
-        subroutines: List[REASubroutineMatch],
+        subroutines: list[REASubroutineMatch],
         inferred_intent: str,
     ) -> QmodModel:
         """Reconstructs a high-level declarative QmodModel from reverse-engineered circuit."""

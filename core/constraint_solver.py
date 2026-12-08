@@ -4,9 +4,10 @@ Provides algorithmic passes to reduce gate depth, cancel inverse gates,
 and enforce hardware connectivity constraints (Classiq-style top-down synthesis).
 """
 
-from typing import List, Dict, Any, Tuple, Optional
 import math
-from .ast_circuit import QuantumAST, GateNode, GateType
+from typing import Any
+
+from .ast_circuit import GateNode, GateType, QuantumAST
 
 
 class OptimizationPass:
@@ -28,7 +29,7 @@ class OptimizationPass:
         self.depth_after = depth_after
         self.cancelled_gates = cancelled_gates
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "pass_name": self.name,
             "gates_before": self.gates_before,
@@ -57,9 +58,9 @@ class ConstraintSolver:
         """
         self.target_topology = target_topology
 
-    def solve_and_optimize(self, ast: QuantumAST) -> Tuple[QuantumAST, List[OptimizationPass]]:
+    def solve_and_optimize(self, ast: QuantumAST) -> tuple[QuantumAST, list[OptimizationPass]]:
         """Applies full constraint optimization pipeline to the AST."""
-        history: List[OptimizationPass] = []
+        history: list[OptimizationPass] = []
         current = ast.clone()
 
         # Pass 1: Redundant gate cancellation (H*H=I, X*X=I, CX*CX=I)
@@ -80,12 +81,12 @@ class ConstraintSolver:
 
         return current, history
 
-    def cancel_inverse_gates(self, ast: QuantumAST) -> Tuple[QuantumAST, OptimizationPass]:
+    def cancel_inverse_gates(self, ast: QuantumAST) -> tuple[QuantumAST, OptimizationPass]:
         """Eliminates back-to-back inverse gates acting on identical qubits."""
         d_before = ast.calculate_depth()
         g_before = len(ast.gates)
 
-        optimized_gates: List[GateNode] = []
+        optimized_gates: list[GateNode] = []
         cancelled = 0
 
         for gate in ast.gates:
@@ -117,12 +118,12 @@ class ConstraintSolver:
         )
         return result_ast, pass_telemetry
 
-    def merge_rotations(self, ast: QuantumAST) -> Tuple[QuantumAST, OptimizationPass]:
+    def merge_rotations(self, ast: QuantumAST) -> tuple[QuantumAST, OptimizationPass]:
         """Merges consecutive single-qubit rotations of the same axis on the same target."""
         d_before = ast.calculate_depth()
         g_before = len(ast.gates)
 
-        optimized_gates: List[GateNode] = []
+        optimized_gates: list[GateNode] = []
         cancelled = 0
 
         for gate in ast.gates:
@@ -169,11 +170,11 @@ class ConstraintSolver:
         )
         return result_ast, pass_telemetry
 
-    def enforce_linear_topology(self, ast: QuantumAST) -> Tuple[QuantumAST, OptimizationPass]:
+    def enforce_linear_topology(self, ast: QuantumAST) -> tuple[QuantumAST, OptimizationPass]:
         """Inserts minimal SWAP gates for two-qubit operations on non-adjacent qubits in linear topology."""
         d_before = ast.calculate_depth()
         g_before = len(ast.gates)
-        routed_gates: List[GateNode] = []
+        routed_gates: list[GateNode] = []
         swaps_added = 0
 
         for gate in ast.gates:
@@ -223,7 +224,7 @@ class ConstraintSolver:
         )
         return result_ast, pass_telemetry
 
-    def enforce_conway_2d_topology(self, ast: QuantumAST) -> Tuple[QuantumAST, OptimizationPass]:
+    def enforce_conway_2d_topology(self, ast: QuantumAST) -> tuple[QuantumAST, OptimizationPass]:
         """Routes 2-qubit interactions on a 2D QPU lattice using Conway cellular routing."""
         from .conway_engine import CellularGridRouter
         d_before = ast.calculate_depth()

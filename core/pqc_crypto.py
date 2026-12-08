@@ -8,9 +8,9 @@ Strictly adheres to official NIST wire sizes, polynomial lattice arithmetic,
 Fujisaki-Okamoto transform with implicit rejection, and deterministic KAT verification.
 """
 
-import os
 import hashlib
-from typing import Tuple, Dict, Any, List
+import os
+from typing import Any
 
 # =====================================================================
 # Official NIST FIPS 203 (ML-KEM-768) Parameters & Wire Sizes
@@ -42,7 +42,7 @@ DSA_SIG_BYTES = 3309  # Signature (FIPS 204 Table 1)
 # =====================================================================
 # Negacyclic Ring Arithmetic: R_q = Z_q[X] / (X^256 + 1)
 # =====================================================================
-def poly_mul_negacyclic(a: List[int], b: List[int], q: int = KEM_Q) -> List[int]:
+def poly_mul_negacyclic(a: list[int], b: list[int], q: int = KEM_Q) -> list[int]:
     """Negacyclic polynomial convolution modulo (X^256 + 1) and modulus q."""
     c = [0] * KEM_N
     for i in range(KEM_N):
@@ -57,15 +57,15 @@ def poly_mul_negacyclic(a: List[int], b: List[int], q: int = KEM_Q) -> List[int]
     return c
 
 
-def poly_add(a: List[int], b: List[int], q: int = KEM_Q) -> List[int]:
+def poly_add(a: list[int], b: list[int], q: int = KEM_Q) -> list[int]:
     return [((x + y) % q) for x, y in zip(a, b)]
 
 
-def poly_sub(a: List[int], b: List[int], q: int = KEM_Q) -> List[int]:
+def poly_sub(a: list[int], b: list[int], q: int = KEM_Q) -> list[int]:
     return [((x - y) % q) for x, y in zip(a, b)]
 
 
-def sample_cbd_vector(seed: bytes, nonce: int, k: int, eta: int = 2) -> List[List[int]]:
+def sample_cbd_vector(seed: bytes, nonce: int, k: int, eta: int = 2) -> list[list[int]]:
     """Samples k polynomials with small binomial error coefficients."""
     res = []
     for i in range(k):
@@ -87,7 +87,7 @@ class ML_KEM_768:
     """
 
     @staticmethod
-    def keygen(seed: bytes = None) -> Tuple[bytes, bytes]:
+    def keygen(seed: bytes = None) -> tuple[bytes, bytes]:
         """
         Generates ML-KEM-768 public key (ek: 1184 bytes) and private key (dk: 2400 bytes).
         """
@@ -148,7 +148,7 @@ class ML_KEM_768:
         return ek, dk
 
     @staticmethod
-    def encaps(ek: bytes, seed: bytes = None) -> Tuple[bytes, bytes]:
+    def encaps(ek: bytes, seed: bytes = None) -> tuple[bytes, bytes]:
         """
         Encapsulates a shared secret under public key ek.
         Returns:
@@ -178,7 +178,7 @@ class ML_KEM_768:
                 b1 = ek[offset + 1]
                 b2 = ek[offset + 2]
                 poly[idx] = (b0 | ((b1 & 0x0F) << 8)) % KEM_Q
-                poly[idx + 1] = (((b1 >> 4) | (b2 << 4))) % KEM_Q
+                poly[idx + 1] = ((b1 >> 4) | (b2 << 4)) % KEM_Q
                 offset += 3
             t_vec.append(poly)
 
@@ -266,7 +266,7 @@ class ML_KEM_768:
                 b1 = dk[offset + 1]
                 b2 = dk[offset + 2]
                 poly[idx] = (b0 | ((b1 & 0x0F) << 8)) % KEM_Q
-                poly[idx + 1] = (((b1 >> 4) | (b2 << 4))) % KEM_Q
+                poly[idx + 1] = ((b1 >> 4) | (b2 << 4)) % KEM_Q
                 offset += 3
             s_vec.append(poly)
 
@@ -351,7 +351,7 @@ class ML_DSA_65:
     """
 
     @staticmethod
-    def keygen(seed: bytes = None) -> Tuple[bytes, bytes]:
+    def keygen(seed: bytes = None) -> tuple[bytes, bytes]:
         """
         Generates ML-DSA-65 verification key (pk: 1952 bytes) and signing key (sk: 4032 bytes).
         """
@@ -507,7 +507,7 @@ class PQCKATRunner:
     """Executes deterministic Known-Answer Tests (KAT) validating NIST FIPS 203 & 204."""
 
     @classmethod
-    def run_all_kats(cls) -> Dict[str, Any]:
+    def run_all_kats(cls) -> dict[str, Any]:
         results = {
             "ml_kem_768": {},
             "ml_dsa_65": {},

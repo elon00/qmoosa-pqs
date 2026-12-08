@@ -13,19 +13,27 @@ Coordinates 9 permission-scoped, specialized autonomous AI agents:
 """
 
 import math
-import time
-from typing import Dict, Any, List, Optional, Tuple
+from typing import Any
+
 from core.ast_circuit import QuantumAST
-from core.qmod_synthesis import QmodModel, QmodSynthesisEngine, SynthesisConstraints
-from core.rea_engine import ReverseEngineerQuantumEngine, READecompilationReport
-from core.raven_rsi import RavenRSIEngine, RSIPeepholeRule
-from core.raven_experiment_engine import RavenStyleExperimentEngine, RSIExperimentRecord
-from core.fault_tolerant import FaultTolerantResourceEstimator, FaultTolerantResourceReport
 from core.constraint_solver import ConstraintSolver, OptimizationPass
 from core.conway_engine import CellularGridRouter
-from core.transpiler import QiskitTranspiler, OpenQASMTranspiler, OriginPilotTranspiler, IonQJSONTranspiler, RigettiQuilTranspiler
 from core.execution_engine import QuantumExecutionEngine
+from core.fault_tolerant import (
+    FaultTolerantResourceEstimator,
+)
 from core.hardware_gateway import HardwareGatewayDispatcher
+from core.qmod_synthesis import QmodModel, QmodSynthesisEngine, SynthesisConstraints
+from core.raven_experiment_engine import RavenStyleExperimentEngine, RSIExperimentRecord
+from core.raven_rsi import RavenRSIEngine, RSIPeepholeRule
+from core.rea_engine import ReverseEngineerQuantumEngine
+from core.transpiler import (
+    IonQJSONTranspiler,
+    OpenQASMTranspiler,
+    OriginPilotTranspiler,
+    QiskitTranspiler,
+    RigettiQuilTranspiler,
+)
 from core.web4_bridge import Web4ReceiptManager
 from integrations.classiq_adapter import ClassiqAdapter
 from integrations.rea_adapter import REAAdapter
@@ -82,7 +90,7 @@ class CircuitSynthesisAgent:
     def __init__(self):
         self.engine = QmodSynthesisEngine()
 
-    def synthesize(self, model: QmodModel) -> Tuple[QuantumAST, Dict[str, Any]]:
+    def synthesize(self, model: QmodModel) -> tuple[QuantumAST, dict[str, Any]]:
         return self.engine.synthesize(model)
 
 
@@ -94,7 +102,7 @@ class QuantumOptimizationAgent:
         self.solver = ConstraintSolver(target_topology=target_topology)
         self.conway_router = CellularGridRouter(grid_rows=4, grid_cols=4)
 
-    def optimize(self, ast: QuantumAST) -> Tuple[QuantumAST, List[OptimizationPass], Dict[str, Any]]:
+    def optimize(self, ast: QuantumAST) -> tuple[QuantumAST, list[OptimizationPass], dict[str, Any]]:
         optimized, passes = self.solver.solve_and_optimize(ast)
         conway_ast, conway_telemetry = self.conway_router.route_circuit_on_grid(optimized)
         final_ast = conway_ast if self.target_topology in ("conway_2d", "cellular_grid", "2d_grid") else optimized
@@ -108,7 +116,7 @@ class REAInvestigationAgent:
         self.adapter = REAAdapter()
         self.rea_engine = ReverseEngineerQuantumEngine()
 
-    def investigate_circuit(self, circuit_or_qasm: Any) -> Dict[str, Any]:
+    def investigate_circuit(self, circuit_or_qasm: Any) -> dict[str, Any]:
         report = self.rea_engine.reverse_engineer(circuit_or_qasm)
         return report.to_dict()
 
@@ -119,7 +127,7 @@ class ScientificBenchmarkAgent:
     def __init__(self):
         self.classiq_adapter = ClassiqAdapter()
 
-    def run_differential_benchmarks(self) -> Dict[str, Any]:
+    def run_differential_benchmarks(self) -> dict[str, Any]:
         return self.classiq_adapter.run_comparative_benchmark_suite()
 
 
@@ -140,8 +148,8 @@ class PQCSecurityAgent:
         self.web4_manager = Web4ReceiptManager()
 
     def sign_attestation(
-        self, prompt: str, ast: QuantumAST, conway_telemetry: Dict[str, Any], sim_result: Dict[str, Any], qiskit_code: str, origin_code: str
-    ) -> Dict[str, Any]:
+        self, prompt: str, ast: QuantumAST, conway_telemetry: dict[str, Any], sim_result: dict[str, Any], qiskit_code: str, origin_code: str
+    ) -> dict[str, Any]:
         return self.web4_manager.create_attestation_receipt(
             prompt=prompt,
             circuit_name=ast.name,
@@ -167,7 +175,7 @@ class TestAndDebugAgent:
 class ReleaseVerificationAgent:
     """Agent 9: Audits reality gates, fail-closed honest reporting, and 100-point scorecard."""
 
-    def audit_readiness(self) -> Dict[str, Any]:
+    def audit_readiness(self) -> dict[str, Any]:
         return {
             "reality_mode": "FAIL_CLOSED_HONEST",
             "production_gate": "PASSED_LOCAL_ENGINEERING_NOT_PHYSICAL_QPU",
@@ -183,13 +191,13 @@ class AgenticSwarmResult:
         self,
         prompt: str,
         circuit_ast: QuantumAST,
-        synthesis_report: Dict[str, Any],
-        rea_report: Optional[Dict[str, Any]],
-        rsi_telemetry: Dict[str, Any],
-        fault_tolerance_report: Dict[str, Any],
-        transpiled_codes: Dict[str, str],
-        hardware_job: Dict[str, Any],
-        web4_attestation: Dict[str, Any],
+        synthesis_report: dict[str, Any],
+        rea_report: dict[str, Any] | None,
+        rsi_telemetry: dict[str, Any],
+        fault_tolerance_report: dict[str, Any],
+        transpiled_codes: dict[str, str],
+        hardware_job: dict[str, Any],
+        web4_attestation: dict[str, Any],
         executive_summary: str,
     ):
         self.prompt = prompt
@@ -203,7 +211,7 @@ class AgenticSwarmResult:
         self.web4_attestation = web4_attestation
         self.executive_summary = executive_summary
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "prompt": self.prompt,
             "circuit_name": self.circuit_ast.name,
@@ -243,11 +251,11 @@ class AgenticQuantumSwarm:
     def run_agentic_workflow(
         self,
         prompt: str,
-        constraints: Optional[SynthesisConstraints] = None,
+        constraints: SynthesisConstraints | None = None,
         enable_rsi: bool = True,
         enable_rea: bool = True,
         enable_ft: bool = True,
-        raw_input_circuit: Optional[str] = None,
+        raw_input_circuit: str | None = None,
     ) -> AgenticSwarmResult:
         constraints = constraints or SynthesisConstraints(
             target_hardware=self.target_backend,

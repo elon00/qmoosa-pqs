@@ -10,10 +10,10 @@ Provides static UI serving and comprehensive REST API endpoints:
 - /api/agent_swarm: Full 9-agent collaborative swarm execution
 """
 
-import sys
-import os
-import json
 import argparse
+import json
+import os
+import sys
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -22,9 +22,8 @@ if PROJECT_ROOT not in sys.path:
 
 from agent.agent import QuantumAgent
 from agent.agentic_orchestrator import AgenticQuantumSwarm
-from integrations.rea_adapter import REAAdapter
-from integrations.classiq_adapter import ClassiqAdapter
 from core.raven_experiment_engine import RavenStyleExperimentEngine, RSIPeepholeRule
+from integrations.rea_adapter import REAAdapter
 
 
 class QMoosaHTTPRequestHandler(SimpleHTTPRequestHandler):
@@ -127,12 +126,12 @@ class QMoosaHTTPRequestHandler(SimpleHTTPRequestHandler):
 def run_server(port: int = 8088):
     server_address = ("", port)
     httpd = HTTPServer(server_address, QMoosaHTTPRequestHandler)
-    print(f"=========================================================")
-    print(f"  QMoosa-PQS Quantum AI Agentics Superplatform Server")
+    print("=========================================================")
+    print("  QMoosa-PQS Quantum AI Agentics Superplatform Server")
     print(f"  URL: http://localhost:{port}")
-    print(f"  Reality Mode: ACTIVE (Zero Hallucination Protocol)")
-    print(f"  Classiq + REA + Raven RSI Modules: LOADED & OPERATIONAL")
-    print(f"=========================================================")
+    print("  Reality Mode: ACTIVE (Zero Hallucination Protocol)")
+    print("  Classiq + REA + Raven RSI Modules: LOADED & OPERATIONAL")
+    print("=========================================================")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
