@@ -94,25 +94,29 @@ class TestPQCCrypto(unittest.TestCase):
         self.assertFalse(ML_DSA_65.verify(pk, message, bytes(tampered_sig)))
 
     def test_pqc_kat_runner_deterministic(self):
-        """Validates known-answer deterministic test harness."""
+        """Validates real pqcrypto roundtrip, tamper, and forgery-rejection self-tests."""
         kat_res = PQCKATRunner.run_all_kats()
-        self.assertEqual(kat_res["status"], "VERIFIED_PASS")
+        self.assertEqual(kat_res["status"], "ROUNDTRIP_AND_TAMPER_TESTS_PASS")
+        self.assertFalse(kat_res["official_nist_kat_provenance_verified"])
         self.assertTrue(kat_res["ml_kem_768"]["roundtrip_verified"])
         self.assertTrue(kat_res["ml_kem_768"]["implicit_rejection_verified"])
         self.assertTrue(kat_res["ml_dsa_65"]["signature_verified"])
         self.assertTrue(kat_res["ml_dsa_65"]["tampered_message_rejected"])
         self.assertTrue(kat_res["ml_dsa_65"]["tampered_signature_rejected"])
+        self.assertTrue(kat_res["ml_dsa_65"]["wrong_key_rejected"])
+        self.assertTrue(kat_res["ml_dsa_65"]["zero_forge_rejected"])
 
     def test_pqc_bridge_live_endpoints(self):
-        """Tests that PQCBridge exposes live execution routines."""
+        """Tests that PQCBridge exposes live pqcrypto execution routines."""
         kem_res = PQCBridge.execute_ml_kem_roundtrip()
-        self.assertEqual(kem_res["status"], "CRYPTO_KAT_VERIFIED")
+        self.assertEqual(kem_res["status"], "PQCRYPTO_ROUNDTRIP_VERIFIED")
         self.assertTrue(kem_res["roundtrip_verified"])
 
         dsa_res = PQCBridge.execute_ml_dsa_roundtrip()
-        self.assertEqual(dsa_res["status"], "CRYPTO_KAT_VERIFIED")
+        self.assertEqual(dsa_res["status"], "PQCRYPTO_ROUNDTRIP_VERIFIED")
         self.assertTrue(dsa_res["signature_verified"])
         self.assertTrue(dsa_res["tamper_rejected"])
+        self.assertTrue(dsa_res["signature_flip_rejected"])
 
 
 if __name__ == "__main__":

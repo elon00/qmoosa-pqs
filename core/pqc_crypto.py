@@ -116,12 +116,13 @@ class PQCKATRunner:
         _, wrong_dk = ML_KEM_768.keygen()
         bad_ct = bytearray(ct)
         bad_ct[0] ^= 0x01
-        kem_ok = (
-            ss_enc == ss_dec
-            and len(ss_enc) == KEM_SS_BYTES
-            and ML_KEM_768.decaps(wrong_dk, ct) != ss_enc
+        kem_roundtrip = ss_enc == ss_dec and len(ss_enc) == KEM_SS_BYTES
+        kem_implicit = (
+            ML_KEM_768.decaps(wrong_dk, ct) != ss_enc
             and ML_KEM_768.decaps(dk, bytes(bad_ct)) != ss_enc
         )
+        kem_wire = len(ek) == KEM_EK_BYTES and len(dk) == KEM_DK_BYTES and len(ct) == KEM_CT_BYTES and len(ss_enc) == KEM_SS_BYTES
+        kem_ok = kem_roundtrip and kem_implicit and kem_wire
 
         pk, sk = ML_DSA_65.keygen()
         msg = b"QMoosa-PQS pqcrypto ML-DSA-65 self-test"
@@ -129,18 +130,33 @@ class PQCKATRunner:
         bad_sig = bytearray(sig)
         bad_sig[len(bad_sig) // 2] ^= 0x01
         wrong_pk, _ = ML_DSA_65.keygen()
-        dsa_ok = (
-            ML_DSA_65.verify(pk, msg, sig)
-            and not ML_DSA_65.verify(pk, msg + b"!", sig)
-            and not ML_DSA_65.verify(pk, msg, bytes(bad_sig))
-            and not ML_DSA_65.verify(wrong_pk, msg, sig)
-            and not ML_DSA_65.verify(pk, msg, b"\x00" * DSA_SIG_BYTES)
-        )
+        dsa_wire = len(pk) == DSA_PK_BYTES and len(sk) == DSA_SK_BYTES and len(sig) == DSA_SIG_BYTES
+        dsa_sig_ok = ML_DSA_65.verify(pk, msg, sig)
+        dsa_msg_tamper = not ML_DSA_65.verify(pk, msg + b"!", sig)
+        dsa_sig_tamper = not ML_DSA_65.verify(pk, msg, bytes(bad_sig))
+        dsa_wrong_key = not ML_DSA_65.verify(wrong_pk, msg, sig)
+        dsa_zero_forge = not ML_DSA_65.verify(pk, msg, b"\x00" * DSA_SIG_BYTES)
+        dsa_ok = dsa_wire and dsa_sig_ok and dsa_msg_tamper and dsa_sig_tamper and dsa_wrong_key and dsa_zero_forge
 
         return {
             "official_nist_kat_provenance_verified": False,
             "backend": "pqcrypto==1.0.0 (PQClean)",
-            "ml_kem_768": {"status": "PASS" if kem_ok else "FAILED", "wire_bytes": KEM_CT_BYTES},
-            "ml_dsa_65": {"status": "PASS" if dsa_ok else "FAILED", "wire_bytes": DSA_SIG_BYTES},
+            "ml_kem_768": {
+                "status": "PASS" if kem_ok else "FAILED",
+                "wire_bytes": KEM_CT_BYTES,
+                "wire_format_verified": kem_wire,
+                "roundtrip_verified": kem_roundtrip,
+                "implicit_rejection_verified": kem_implicit,
+            },
+            "ml_dsa_65": {
+                "status": "PASS" if dsa_ok else "FAILED",
+                "wire_bytes": DSA_SIG_BYTES,
+                "wire_format_verified": dsa_wire,
+                "signature_verified": dsa_sig_ok,
+                "tampered_message_rejected": dsa_msg_tamper,
+                "tampered_signature_rejected": dsa_sig_tamper,
+                "wrong_key_rejected": dsa_wrong_key,
+                "zero_forge_rejected": dsa_zero_forge,
+            },
             "status": "ROUNDTRIP_AND_TAMPER_TESTS_PASS" if (kem_ok and dsa_ok) else "FAILED",
         }

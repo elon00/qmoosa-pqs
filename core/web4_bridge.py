@@ -129,7 +129,7 @@ class Web4ReceiptManager:
 
 def run_web4_attestation_verifications() -> dict[str, Any]:
     """Automated test routine for Web 4.0 attestation receipts."""
-    mgr = Web4ReceiptManager(keypair_seed=bytes([0x77] * 32))
+    mgr = Web4ReceiptManager()
     receipt = mgr.create_attestation_receipt(
         prompt="Create a 3-qubit GHZ state with Conway routing",
         circuit_name="ghz_entangled_circuit",

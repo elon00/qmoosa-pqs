@@ -42,7 +42,7 @@ def run_master_test_suite():
     # Step 2: NIST FIPS 203 & 204 Cryptographic Known-Answer Tests
     print("\n--- Step 2: Running NIST FIPS 203 & 204 Cryptographic KATs ---")
     kat_result = PQCKATRunner.run_all_kats()
-    kat_success = (kat_result["status"] == "VERIFIED_PASS")
+    kat_success = (kat_result["status"] == "ROUNDTRIP_AND_TAMPER_TESTS_PASS")
     print(f"  [KAT] Status: {kat_result['status']}")
     print(f"        ML-KEM-768 Roundtrip: {kat_result['ml_kem_768']['roundtrip_verified']}")
     print(f"        ML-KEM-768 Wire Lengths: {kat_result['ml_kem_768']['wire_format_verified']}")
