@@ -21,37 +21,36 @@ Emits CERTIFIED_10_OF_10 ONLY when all 13 gates genuinely pass with real provide
 Otherwise halts with BLOCKED and exit code 2 (strictly fail-closed).
 """
 
+import hashlib
 import json
 import os
 import subprocess
 import sys
-import hashlib
-import time
+from datetime import UTC, datetime
 from pathlib import Path
-from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from core.ast_circuit import QuantumAST
-from core.transpiler import (
-    OpenQASMTranspiler,
-    OriginPilotTranspiler,
-    IonQJSONTranspiler,
-    RigettiQuilTranspiler,
-)
 from core.hardware_gateway import (
-    _load_env_file,
-    ProviderReceiptValidator,
-    ORIGIN_WUKONG_CALIBRATION,
     IBM_HERON_CALIBRATION,
+    ORIGIN_WUKONG_CALIBRATION,
+    ProviderReceiptValidator,
+    _load_env_file,
 )
 from core.qpu_adapter import (
-    OriginCloudLifecycleAdapter,
+    AWSBraketCloudLifecycleAdapter,
     IBMQCloudLifecycleAdapter,
     IonQCloudLifecycleAdapter,
-    AWSBraketCloudLifecycleAdapter,
+    OriginCloudLifecycleAdapter,
     RigettiCloudLifecycleAdapter,
+)
+from core.transpiler import (
+    IonQJSONTranspiler,
+    OpenQASMTranspiler,
+    OriginPilotTranspiler,
+    RigettiQuilTranspiler,
 )
 from core.universal_gateway import UniversalQuantumHub
 
@@ -69,7 +68,7 @@ except Exception:
 
 report = {
     "schema": "qmoosa.qpu.certification.v1",
-    "started_at": datetime.now(timezone.utc).isoformat(),
+    "started_at": datetime.now(UTC).isoformat(),
     "repo": "elon00/qmoosa-pqs",
     "commit": commit_sha,
     "canonical_control_plane": "elon00/bountyhunter-os",
@@ -130,7 +129,7 @@ manifest = {
     "provider": provider,
     "backend": backend_target,
     "shots": shots_requested,
-    "created_at": datetime.now(timezone.utc).isoformat(),
+    "created_at": datetime.now(UTC).isoformat(),
 }
 (ART / "run-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 (ART / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
@@ -267,7 +266,7 @@ if auth_ok:
                 "backend": backend_target,
                 "provider_job_id": provider_job_id,
                 "submitted_at": sub_res["submitted_at"],
-                "completed_at": datetime.now(timezone.utc).isoformat(),
+                "completed_at": datetime.now(UTC).isoformat(),
                 "status": "COMPLETED",
                 "shots": shots_requested,
                 "result": counts,
@@ -289,7 +288,7 @@ if auth_ok:
                     "counts": counts,
                     "dilution_refrigerator_temp_mk": 15.0,
                     "calibration_snapshot": ORIGIN_WUKONG_CALIBRATION.to_dict(),
-                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "timestamp": datetime.now(UTC).isoformat(),
                 }
             else:
                 receipt_payload = {
@@ -303,7 +302,7 @@ if auth_ok:
                     "shots": shots_requested,
                     "counts": counts,
                     "calibration_snapshot": IBM_HERON_CALIBRATION.to_dict(),
-                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "timestamp": datetime.now(UTC).isoformat(),
                 }
 
             # Sign receipt with SHA3-512
@@ -393,7 +392,7 @@ if prelim_pass and execution_succeeded:
         "backend": backend_target,
         "canonical_control_plane": "bountyhunter-os",
         "certified_commit": commit_sha,
-        "certified_at": datetime.now(timezone.utc).isoformat(),
+        "certified_at": datetime.now(UTC).isoformat(),
         "provider_job_id": report["gates"]["R4_PROVIDER_JOB_ID_VERIFIED"]["evidence"]["provider_job_id"],
         "shots": shots_requested,
     }
@@ -415,7 +414,7 @@ gate("R12_EVIDENCE_BUNDLE_SEALED", bundle_sealed, {
 # Final decision
 all_gates_pass = all(g["status"] == "PASS" for g in report["gates"].values())
 report["status"] = "CERTIFIED_10_OF_10" if all_gates_pass else "BLOCKED"
-report["finished_at"] = datetime.now(timezone.utc).isoformat()
+report["finished_at"] = datetime.now(UTC).isoformat()
 
 out_report = ART / "qpu-certification-report.json"
 out_report.write_text(json.dumps(report, indent=2) + "\n")

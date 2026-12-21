@@ -1,5 +1,11 @@
 import unittest
-from integrations.braket_adapter import OFFICIAL_ALGORITHM_LIBRARY, SOURCE_LICENSE, capability
+
+from integrations.braket_adapter import (
+    OFFICIAL_ALGORITHM_LIBRARY,
+    SOURCE_LICENSE,
+    capability,
+)
+
 
 class BraketIntegrationTests(unittest.TestCase):
     def test_official_source_and_license(self):

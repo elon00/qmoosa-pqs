@@ -11,7 +11,7 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from core.raven_experiment_engine import RavenStyleExperimentEngine, ExperimentStage
+from core.raven_experiment_engine import ExperimentStage, RavenStyleExperimentEngine
 from core.raven_rsi import RSIPeepholeRule
 
 

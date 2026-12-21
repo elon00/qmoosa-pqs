@@ -3,10 +3,8 @@ Telemetry & Truth Protocol Enforcement for QMoosa-PQ.
 Logs verifiable metrics for every synthesized quantum circuit.
 """
 
-from typing import Dict, Any, List, Optional
-from datetime import datetime, timezone
-import json
-import os
+from datetime import UTC, datetime
+from typing import Any
 
 
 class ExecutionTelemetry:
@@ -18,11 +16,11 @@ class ExecutionTelemetry:
         depth: int,
         total_gates: int,
         two_qubit_gates: int,
-        optimization_passes: List[Dict[str, Any]],
+        optimization_passes: list[dict[str, Any]],
         pqc_status: str,
         execution_status: str = "VERIFIED_PASS",
     ):
-        self.timestamp = datetime.now(timezone.utc).isoformat()
+        self.timestamp = datetime.now(UTC).isoformat()
         self.prompt = prompt
         self.circuit_name = circuit_name
         self.num_qubits = num_qubits
@@ -33,7 +31,7 @@ class ExecutionTelemetry:
         self.pqc_status = pqc_status
         self.execution_status = execution_status
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "timestamp": self.timestamp,
             "prompt": self.prompt,
@@ -53,11 +51,11 @@ class TelemetryRecorder:
 
     def __init__(self, log_dir: str = "telemetry_logs"):
         self.log_dir = log_dir
-        self.records: List[ExecutionTelemetry] = []
+        self.records: list[ExecutionTelemetry] = []
 
-    def record(self, telemetry: ExecutionTelemetry) -> Dict[str, Any]:
+    def record(self, telemetry: ExecutionTelemetry) -> dict[str, Any]:
         self.records.append(telemetry)
         return telemetry.to_dict()
 
-    def get_latest(self) -> Optional[Dict[str, Any]]:
+    def get_latest(self) -> dict[str, Any] | None:
         return self.records[-1].to_dict() if self.records else None

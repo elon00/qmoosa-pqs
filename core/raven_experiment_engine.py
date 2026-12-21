@@ -5,21 +5,21 @@ OBSERVE -> HYPOTHESIZE -> PROPOSE PATCH -> SANDBOX -> TEST -> BENCHMARK -> EVALU
 Ensures zero-hallucination, fail-closed rollback, and immutable cryptographic audit trails.
 """
 
+import hashlib
+import json
 import os
 import sys
-import json
 import time
-import hashlib
-from typing import Dict, Any, List, Optional, Tuple
+from typing import Any
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from core.ast_circuit import QuantumAST, GateNode, GateType
-from core.constraint_solver import ConstraintSolver, OptimizationPass
-from core.raven_rsi import RavenRSIEngine, RSIPeepholeRule
+from core.ast_circuit import GateNode, GateType, QuantumAST
+from core.constraint_solver import ConstraintSolver
 from core.execution_engine import QuantumExecutionEngine
+from core.raven_rsi import RavenRSIEngine, RSIPeepholeRule
 
 
 class ExperimentStage:
@@ -42,9 +42,9 @@ class RSIExperimentRecord:
         self,
         experiment_id: str,
         hypothesis: str,
-        candidate_rule: Dict[str, Any],
-        baseline_metrics: Dict[str, Any],
-        candidate_metrics: Dict[str, Any],
+        candidate_rule: dict[str, Any],
+        baseline_metrics: dict[str, Any],
+        candidate_metrics: dict[str, Any],
         unitary_equivalence_verified: bool,
         held_out_verified: bool,
         security_gates_passed: bool,
@@ -81,7 +81,7 @@ class RSIExperimentRecord:
         raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
         return hashlib.sha256(raw).hexdigest()
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "experiment_id": self.experiment_id,
             "timestamp": self.timestamp,
@@ -104,7 +104,7 @@ class RavenStyleExperimentEngine:
     Runs strictly reproducible optimization experiments with automatic rollback.
     """
 
-    def __init__(self, artifacts_dir: Optional[str] = None):
+    def __init__(self, artifacts_dir: str | None = None):
         self.artifacts_dir = artifacts_dir or os.path.join(PROJECT_ROOT, "artifacts", "rsi_experiments")
         os.makedirs(self.artifacts_dir, exist_ok=True)
         self.rsi_engine = RavenRSIEngine()
@@ -205,7 +205,7 @@ class RavenStyleExperimentEngine:
 
         return record
 
-    def _get_held_out_circuits(self) -> List[QuantumAST]:
+    def _get_held_out_circuits(self) -> list[QuantumAST]:
         """Provides held-out benchmark test circuits."""
         c1 = QuantumAST(3, name="held_out_ghz")
         c1.h(0).cx(0, 1).cx(1, 2)
@@ -222,7 +222,7 @@ class RavenStyleExperimentEngine:
 
         return [c1, c2, c3]
 
-    def _evaluate_circuits(self, use_candidate: bool, candidate_rule: Optional[RSIPeepholeRule]) -> List[Dict[str, Any]]:
+    def _evaluate_circuits(self, use_candidate: bool, candidate_rule: RSIPeepholeRule | None) -> list[dict[str, Any]]:
         """Evaluates circuit set under baseline or candidate optimization."""
         circuits = self._get_held_out_circuits()
         rows = []
@@ -249,7 +249,7 @@ class RavenStyleExperimentEngine:
         """Applies candidate peephole rule cleanly in sandbox."""
         curr = ast.clone()
         if rule.pattern == "H * Z * H" and rule.replacement == "X":
-            new_gates: List[GateNode] = []
+            new_gates: list[GateNode] = []
             i = 0
             gates = curr.gates
             n = len(gates)

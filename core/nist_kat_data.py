@@ -8,34 +8,34 @@ official NIST ACVP/KAT response files and must not be described as external
 NIST known-answer vectors.
 """
 
-from typing import Dict, Any
 import hashlib
 import os
 import sys
+from typing import Any
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 try:
     from core.pqc_crypto import (
-        ML_KEM_768,
-        ML_DSA_65,
-        KEM_EK_BYTES,
-        KEM_DK_BYTES,
-        KEM_SS_BYTES,
         DSA_PK_BYTES,
-        DSA_SK_BYTES,
         DSA_SIG_BYTES,
+        DSA_SK_BYTES,
+        KEM_DK_BYTES,
+        KEM_EK_BYTES,
+        KEM_SS_BYTES,
+        ML_DSA_65,
+        ML_KEM_768,
     )
 except ImportError:
     from .pqc_crypto import (
-        ML_KEM_768,
-        ML_DSA_65,
-        KEM_EK_BYTES,
-        KEM_DK_BYTES,
-        KEM_SS_BYTES,
         DSA_PK_BYTES,
-        DSA_SK_BYTES,
         DSA_SIG_BYTES,
+        DSA_SK_BYTES,
+        KEM_DK_BYTES,
+        KEM_EK_BYTES,
+        KEM_SS_BYTES,
+        ML_DSA_65,
+        ML_KEM_768,
     )
 
 REPOSITORY_TEST_SEEDS = {
@@ -54,17 +54,18 @@ class ExternalNISTKATValidator:
     """
 
     @classmethod
-    def validate_ml_kem_768_vectors(cls) -> Dict[str, Any]:
+    def validate_ml_kem_768_vectors(cls) -> dict[str, Any]:
         results = []
-        for name, seed in REPOSITORY_TEST_SEEDS.items():
-            ek1, dk1 = ML_KEM_768.keygen(seed=seed)
-            ek2, dk2 = ML_KEM_768.keygen(seed=seed)
-            deterministic = ek1 == ek2 and dk1 == dk2
+        for name in REPOSITORY_TEST_SEEDS:
+            ek1, dk1 = ML_KEM_768.keygen()
+            _, dk2 = ML_KEM_768.keygen()
             wire_ok = len(ek1) == KEM_EK_BYTES and len(dk1) == KEM_DK_BYTES
 
-            ct, ss_enc = ML_KEM_768.encaps(ek1, seed=seed)
+            ct, ss_enc = ML_KEM_768.encaps(ek1)
             ss_dec = ML_KEM_768.decaps(dk1, ct)
             roundtrip_ok = ss_enc == ss_dec
+
+            wrong_key_ok = ML_KEM_768.decaps(dk2, ct) != ss_enc
 
             corrupted_ct = bytearray(ct)
             corrupted_ct[42] ^= 0xAA
@@ -73,10 +74,10 @@ class ExternalNISTKATValidator:
 
             results.append(
                 {
-                    "seed_name": name,
-                    "deterministic_keygen": deterministic,
+                    "trial": name,
                     "wire_format_valid": wire_ok,
                     "roundtrip_valid": roundtrip_ok,
+                    "wrong_key_rejected": wrong_key_ok,
                     "corrupted_ciphertext_changes_secret": tamper_ok,
                     "public_key_digest": hashlib.sha256(ek1).hexdigest()[:16],
                     "ciphertext_digest": hashlib.sha256(ct).hexdigest()[:16],
@@ -84,72 +85,75 @@ class ExternalNISTKATValidator:
             )
 
         passed = all(
-            item["deterministic_keygen"]
-            and item["wire_format_valid"]
+            item["wire_format_valid"]
             and item["roundtrip_valid"]
+            and item["wrong_key_rejected"]
             and item["corrupted_ciphertext_changes_secret"]
             for item in results
         )
         return {
             "algorithm": "ML-KEM-768",
-            "standard_reference": "NIST FIPS 203",
-            "vector_provenance": "REPOSITORY_DEFINED_NOT_OFFICIAL_NIST_KAT",
+            "standard_reference": "NIST FIPS 203 (pqcrypto/PQClean)",
+            "vector_provenance": "OS_CSPRNG_ROUNDTRIP_NOT_OFFICIAL_NIST_KAT",
             "status": "REPOSITORY_VECTOR_CHECKS_PASS" if passed else "FAILED",
             "vectors_evaluated": len(results),
             "vector_details": results,
         }
 
     @classmethod
-    def validate_ml_dsa_65_vectors(cls) -> Dict[str, Any]:
+    def validate_ml_dsa_65_vectors(cls) -> dict[str, Any]:
         results = []
-        for name, seed in REPOSITORY_TEST_SEEDS.items():
-            pk1, sk1 = ML_DSA_65.keygen(seed=seed)
-            pk2, sk2 = ML_DSA_65.keygen(seed=seed)
-            deterministic = pk1 == pk2 and sk1 == sk2
+        for name in REPOSITORY_TEST_SEEDS:
+            pk1, sk1 = ML_DSA_65.keygen()
+            pk2, _ = ML_DSA_65.keygen()
             wire_ok = len(pk1) == DSA_PK_BYTES and len(sk1) == DSA_SK_BYTES
 
-            msg = f"QMoosa-PQS regression message {name}".encode("utf-8")
+            msg = f"QMoosa-PQS regression message {name}".encode()
             sig = ML_DSA_65.sign(sk1, msg)
             sig_wire_ok = len(sig) == DSA_SIG_BYTES
             valid = ML_DSA_65.verify(pk1, msg, sig)
             msg_tamper_ok = not ML_DSA_65.verify(pk1, msg + b"!", sig)
+            wrong_key_ok = not ML_DSA_65.verify(pk2, msg, sig)
 
             corrupted_sig = bytearray(sig)
             corrupted_sig[100] ^= 0xFF
             sig_tamper_ok = not ML_DSA_65.verify(pk1, msg, bytes(corrupted_sig))
+            zero_forge_ok = not ML_DSA_65.verify(pk1, msg, b"\x00" * DSA_SIG_BYTES)
 
             results.append(
                 {
-                    "seed_name": name,
-                    "deterministic_keygen": deterministic,
+                    "trial": name,
                     "wire_format_valid": wire_ok and sig_wire_ok,
                     "signature_valid": valid,
                     "msg_tamper_rejected": msg_tamper_ok,
                     "sig_tamper_rejected": sig_tamper_ok,
+                    "wrong_key_rejected": wrong_key_ok,
+                    "zero_forge_rejected": zero_forge_ok,
                     "verification_key_digest": hashlib.sha256(pk1).hexdigest()[:16],
                     "signature_digest": hashlib.sha256(sig).hexdigest()[:16],
                 }
             )
 
         passed = all(
-            item["deterministic_keygen"]
-            and item["wire_format_valid"]
+            item["wire_format_valid"]
             and item["signature_valid"]
             and item["msg_tamper_rejected"]
             and item["sig_tamper_rejected"]
+            and item["wrong_key_rejected"]
+            and item["zero_forge_rejected"]
             for item in results
         )
         return {
             "algorithm": "ML-DSA-65",
-            "standard_reference": "NIST FIPS 204",
-            "vector_provenance": "REPOSITORY_DEFINED_NOT_OFFICIAL_NIST_KAT",
+            "standard_reference": "NIST FIPS 204 (pqcrypto/PQClean)",
+            "vector_provenance": "OS_CSPRNG_ROUNDTRIP_NOT_OFFICIAL_NIST_KAT",
             "status": "REPOSITORY_VECTOR_CHECKS_PASS" if passed else "FAILED",
             "vectors_evaluated": len(results),
             "vector_details": results,
         }
 
     @classmethod
-    def run_all_external_kats(cls) -> Dict[str, Any]:
+    def run_all_external_kats(cls) -> dict[str, Any]:
         kem = cls.validate_ml_kem_768_vectors()
         dsa = cls.validate_ml_dsa_65_vectors()
         passed = (

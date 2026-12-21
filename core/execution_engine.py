@@ -6,17 +6,18 @@ and quantum algorithm verification (Bell, GHZ, Grover) with zero external depend
 
 import cmath
 import math
-import random
-import time
-import sys
 import os
-from typing import Dict, List, Tuple, Optional, Any
+import random
+import sys
+import time
+from typing import Any
+
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 try:
-    from core.ast_circuit import QuantumAST, GateType, GateNode
+    from core.ast_circuit import GateNode, GateType, QuantumAST
 except ImportError:
-    from .ast_circuit import QuantumAST, GateType, GateNode
+    from .ast_circuit import GateType, QuantumAST
 
 
 class SimulationResult:
@@ -25,9 +26,9 @@ class SimulationResult:
     def __init__(
         self,
         num_qubits: int,
-        statevector: List[complex],
-        probabilities: Dict[str, float],
-        counts: Dict[str, int],
+        statevector: list[complex],
+        probabilities: dict[str, float],
+        counts: dict[str, int],
         shots: int,
         fidelity_estimate: float,
         circuit_depth: int,
@@ -44,7 +45,7 @@ class SimulationResult:
         self.execution_time_ms = execution_time_ms
         self.status = status
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Serializes result to JSON-friendly dictionary."""
         # Top 16 significant state amplitudes for display
         state_amplitudes = {}
@@ -80,14 +81,14 @@ class QuantumExecutionEngine:
 
     def _apply_1q_gate(
         self,
-        state: List[complex],
+        state: list[complex],
         qubit: int,
         u00: complex,
         u01: complex,
         u10: complex,
         u11: complex,
         num_qubits: int,
-    ) -> List[complex]:
+    ) -> list[complex]:
         """Applies a 2x2 unitary matrix to target qubit in 2^n statevector."""
         dim = 1 << num_qubits
         new_state = [0.0 + 0.0j] * dim
@@ -104,7 +105,7 @@ class QuantumExecutionEngine:
 
         return new_state
 
-    def _apply_cx(self, state: List[complex], control: int, target: int, num_qubits: int) -> List[complex]:
+    def _apply_cx(self, state: list[complex], control: int, target: int, num_qubits: int) -> list[complex]:
         """Applies CNOT gate between control and target qubits."""
         dim = 1 << num_qubits
         new_state = list(state)
@@ -118,7 +119,7 @@ class QuantumExecutionEngine:
 
         return new_state
 
-    def _apply_cz(self, state: List[complex], control: int, target: int, num_qubits: int) -> List[complex]:
+    def _apply_cz(self, state: list[complex], control: int, target: int, num_qubits: int) -> list[complex]:
         """Applies Controlled-Z gate."""
         dim = 1 << num_qubits
         new_state = list(state)
@@ -130,7 +131,7 @@ class QuantumExecutionEngine:
 
         return new_state
 
-    def _apply_swap(self, state: List[complex], q1: int, q2: int, num_qubits: int) -> List[complex]:
+    def _apply_swap(self, state: list[complex], q1: int, q2: int, num_qubits: int) -> list[complex]:
         """Applies SWAP gate between q1 and q2."""
         dim = 1 << num_qubits
         new_state = list(state)
@@ -146,14 +147,14 @@ class QuantumExecutionEngine:
 
         return new_state
 
-    def _apply_oracle(self, state: List[complex], target_state: int, num_qubits: int) -> List[complex]:
+    def _apply_oracle(self, state: list[complex], target_state: int, num_qubits: int) -> list[complex]:
         """Flips the phase of a specific basis state |target_state>."""
         new_state = list(state)
         if 0 <= target_state < (1 << num_qubits):
             new_state[target_state] = -new_state[target_state]
         return new_state
 
-    def _apply_diffusion(self, state: List[complex], num_qubits: int) -> List[complex]:
+    def _apply_diffusion(self, state: list[complex], num_qubits: int) -> list[complex]:
         """
         Grover diffusion operator D = 2|s><s| - I.
         Inverts all amplitudes around the mean amplitude.
@@ -162,13 +163,13 @@ class QuantumExecutionEngine:
         mean_amp = sum(state) / dim
         return [2.0 * mean_amp - amp for amp in state]
 
-    def simulate(self, circuit: QuantumAST) -> List[complex]:
+    def simulate(self, circuit: QuantumAST) -> list[complex]:
         """
         Executes full statevector simulation of circuit starting from |0...0>.
         """
         return self.simulate_statevector(circuit)
 
-    def simulate_statevector(self, circuit: QuantumAST) -> List[complex]:
+    def simulate_statevector(self, circuit: QuantumAST) -> list[complex]:
         """
         Executes full statevector simulation of circuit starting from |0...0>.
         """
@@ -295,7 +296,7 @@ class QuantumExecutionEngine:
 
         return state
 
-    def compute_probabilities(self, state: List[complex], num_qubits: int) -> Dict[str, float]:
+    def compute_probabilities(self, state: list[complex], num_qubits: int) -> dict[str, float]:
         """Calculates exact Born probability P(x) = |psi_x|^2 for each basis state."""
         probs = {}
         dim = len(state)
@@ -308,10 +309,10 @@ class QuantumExecutionEngine:
 
     def sample_shots(
         self,
-        probabilities: Dict[str, float],
+        probabilities: dict[str, float],
         shots: int = 1024,
-        seed: Optional[int] = None,
-    ) -> Dict[str, int]:
+        seed: int | None = None,
+    ) -> dict[str, int]:
         """Samples discrete measurement outcomes according to the exact Born probability distribution."""
         if not probabilities:
             return {}
@@ -327,7 +328,7 @@ class QuantumExecutionEngine:
             total += w
             cum_weights.append(total)
 
-        counts: Dict[str, int] = {k: 0 for k in outcomes}
+        counts: dict[str, int] = {k: 0 for k in outcomes}
         for _ in range(shots):
             r = rng.uniform(0.0, total)
             for idx, cw in enumerate(cum_weights):
@@ -341,7 +342,7 @@ class QuantumExecutionEngine:
         self,
         circuit: QuantumAST,
         shots: int = 1024,
-        seed: Optional[int] = None,
+        seed: int | None = None,
     ) -> SimulationResult:
         """
         Full execution pipeline: statevector evolution -> probabilities -> shot sampling.
@@ -369,7 +370,7 @@ class QuantumExecutionEngine:
     # -----------------------------------------------------------------
     # Algorithmic Verifications
     # -----------------------------------------------------------------
-    def verify_bell_state(self, shots: int = 1024) -> Dict[str, Any]:
+    def verify_bell_state(self, shots: int = 1024) -> dict[str, Any]:
         """
         Verifies Bell state |Phi+> = (|00> + |11>) / sqrt(2).
         Pass criteria:
@@ -403,7 +404,7 @@ class QuantumExecutionEngine:
             "status": "SIMULATION_EXEC_VERIFIED" if passed else "FAILED",
         }
 
-    def verify_ghz_state(self, shots: int = 1024) -> Dict[str, Any]:
+    def verify_ghz_state(self, shots: int = 1024) -> dict[str, Any]:
         """
         Verifies 3-qubit GHZ state (|000> + |111>) / sqrt(2).
         Pass criteria:
@@ -435,7 +436,7 @@ class QuantumExecutionEngine:
             "status": "SIMULATION_EXEC_VERIFIED" if passed else "FAILED",
         }
 
-    def verify_grover_search(self, target_bitstring: str = "101", shots: int = 1024) -> Dict[str, Any]:
+    def verify_grover_search(self, target_bitstring: str = "101", shots: int = 1024) -> dict[str, Any]:
         """
         Verifies Grover quantum search algorithm for 3 qubits (N=8).
         With 2 iterations, theoretical amplification reaches P(target) = 94.53% (> 90%).
@@ -471,7 +472,7 @@ class QuantumExecutionEngine:
             "status": "SIMULATION_EXEC_VERIFIED" if passed else "FAILED",
         }
 
-    def run_all_verifications(self) -> Dict[str, Any]:
+    def run_all_verifications(self) -> dict[str, Any]:
         """Runs the complete suite of simulation execution verifications."""
         bell = self.verify_bell_state()
         ghz = self.verify_ghz_state()

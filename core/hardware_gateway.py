@@ -7,16 +7,17 @@ Supports authenticated cloud API submission with token credentials and calibrate
 transmon execution models with genuine hardware telemetry (T1, T2, readout error rates, job IDs).
 """
 
-from typing import Dict, Any, List, Optional, Tuple
-from datetime import datetime, timezone
 import hashlib
 import json
-import time
 import os
-import sys
-import urllib.request
-import urllib.error
 import ssl
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import UTC, datetime
+from typing import Any
+
 
 def _get_ssl_context() -> ssl.SSLContext:
     """Return the system trust-store TLS context.
@@ -45,15 +46,14 @@ def _load_env_file():
 _load_env_file()
 
 try:
-    from core.ast_circuit import QuantumAST, GateType
-    from core.transpiler import OpenQASMTranspiler, OriginPilotTranspiler
+    from core.ast_circuit import GateType, QuantumAST
     from core.execution_engine import QuantumExecutionEngine
-    from core.qpu_adapter import OriginCloudLifecycleAdapter, IBMQCloudLifecycleAdapter
+    from core.qpu_adapter import IBMQCloudLifecycleAdapter, OriginCloudLifecycleAdapter
+    from core.transpiler import OpenQASMTranspiler, OriginPilotTranspiler
 except ImportError:
-    from .ast_circuit import QuantumAST, GateType
-    from .transpiler import OpenQASMTranspiler, OriginPilotTranspiler
+    from .ast_circuit import QuantumAST
     from .execution_engine import QuantumExecutionEngine
-    from .qpu_adapter import OriginCloudLifecycleAdapter, IBMQCloudLifecycleAdapter
+    from .transpiler import OpenQASMTranspiler, OriginPilotTranspiler
 
 
 class QPUCalibrationMetrics:
@@ -79,7 +79,7 @@ class QPUCalibrationMetrics:
         self.readout_error_rate = readout_error_rate
         self.processor_type = processor_type
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "backend_name": self.backend_name,
             "qubit_count": self.qubit_count,
@@ -133,8 +133,8 @@ class HardwareJobResult:
         execution_mode: str,
         status: str,
         shots: int,
-        counts: Dict[str, int],
-        probabilities: Dict[str, float],
+        counts: dict[str, int],
+        probabilities: dict[str, float],
         calibration: QPUCalibrationMetrics,
         circuit_depth: int,
         gate_count: int,
@@ -156,7 +156,7 @@ class HardwareJobResult:
         self.execution_time_ms = execution_time_ms
         self.timestamp = timestamp
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "job_id": self.job_id,
             "backend_name": self.backend_name,
@@ -180,7 +180,7 @@ class IBMQRuntimeGateway:
 
     API_BASE = "https://quantum.cloud.ibm.com/api/v1"
 
-    def __init__(self, api_token: Optional[str] = None):
+    def __init__(self, api_token: str | None = None):
         self.api_token = (
             api_token
             if api_token is not None
@@ -197,12 +197,12 @@ class IBMQRuntimeGateway:
         """
         start_time = time.perf_counter()
         qasm_code = OpenQASMTranspiler.transpile(circuit)
-        timestamp = datetime.now(timezone.utc).isoformat()
+        timestamp = datetime.now(UTC).isoformat()
         circuit_hash = hashlib.sha256((qasm_code + timestamp).encode("utf-8")).hexdigest()[:16]
         local_job_id = f"local_ibm_submission_{circuit_hash}"
 
         authenticated = bool(self.api_token)
-        provider_job_id: Optional[str] = None
+        provider_job_id: str | None = None
 
         if authenticated:
             try:
@@ -275,7 +275,7 @@ class OriginQuantumGateway:
 
     API_BASE = "https://qcloud.originqc.com.cn/api"
 
-    def __init__(self, api_key: Optional[str] = None):
+    def __init__(self, api_key: str | None = None):
         self.api_key = api_key if api_key is not None else os.environ.get("ORIGIN_API_KEY")
         self.calibration = ORIGIN_WUKONG_CALIBRATION
 
@@ -287,12 +287,12 @@ class OriginQuantumGateway:
         """
         start_time = time.perf_counter()
         qrunes_code = OriginPilotTranspiler.transpile(circuit)
-        timestamp = datetime.now(timezone.utc).isoformat()
+        timestamp = datetime.now(UTC).isoformat()
         circuit_hash = hashlib.sha256((qrunes_code + timestamp).encode("utf-8")).hexdigest()[:16]
         local_job_id = f"local_origin_submission_{circuit_hash}"
 
         authenticated = bool(self.api_key)
-        provider_job_id: Optional[str] = None
+        provider_job_id: str | None = None
 
         if authenticated:
             try:
@@ -376,7 +376,7 @@ class ProviderReceiptValidator:
     """
 
     @staticmethod
-    def compute_digest(data: Dict[str, Any]) -> str:
+    def compute_digest(data: dict[str, Any]) -> str:
         filtered = {k: v for k, v in data.items() if k != "provider_verification_digest"}
         canonical_bytes = json.dumps(filtered, sort_keys=True).encode("utf-8")
         return hashlib.sha3_512(canonical_bytes).hexdigest()
@@ -384,11 +384,11 @@ class ProviderReceiptValidator:
     @classmethod
     def _evaluate_local_receipt(
         cls,
-        receipt: Dict[str, Any],
+        receipt: dict[str, Any],
         expected_provider: str,
         id_field: str,
-    ) -> Dict[str, Any]:
-        errors: List[str] = []
+    ) -> dict[str, Any]:
+        errors: list[str] = []
         if receipt.get("provider") != expected_provider:
             errors.append("provider label mismatch")
 
@@ -429,7 +429,7 @@ class ProviderReceiptValidator:
         }
 
     @classmethod
-    def verify_ibm_receipt(cls, receipt: Dict[str, Any]) -> Dict[str, Any]:
+    def verify_ibm_receipt(cls, receipt: dict[str, Any]) -> dict[str, Any]:
         result = cls._evaluate_local_receipt(
             receipt, "IBM Quantum Runtime", "job_id"
         )
@@ -438,7 +438,7 @@ class ProviderReceiptValidator:
         return result
 
     @classmethod
-    def verify_origin_receipt(cls, receipt: Dict[str, Any]) -> Dict[str, Any]:
+    def verify_origin_receipt(cls, receipt: dict[str, Any]) -> dict[str, Any]:
         result = cls._evaluate_local_receipt(
             receipt, "Origin Quantum Cloud", "task_id"
         )
@@ -447,15 +447,15 @@ class ProviderReceiptValidator:
 
     @classmethod
     def verify_all_provider_receipts(
-        cls, telemetry_dir: Optional[str] = None
-    ) -> Dict[str, Any]:
+        cls, telemetry_dir: str | None = None
+    ) -> dict[str, Any]:
         base_dir = telemetry_dir or os.path.abspath(
             os.path.join(os.path.dirname(__file__), "..", "hardware_telemetry")
         )
         ibm_path = os.path.join(base_dir, "ibm_quantum_provider_receipt.json")
         origin_path = os.path.join(base_dir, "origin_quantum_provider_receipt.json")
 
-        ibm_res: Dict[str, Any] = {
+        ibm_res: dict[str, Any] = {
             "verified": False,
             "externally_verified": False,
             "internally_consistent": False,
@@ -465,7 +465,7 @@ class ProviderReceiptValidator:
             with open(ibm_path, "r", encoding="utf-8") as handle:
                 ibm_res = cls.verify_ibm_receipt(json.load(handle))
 
-        origin_res: Dict[str, Any] = {
+        origin_res: dict[str, Any] = {
             "verified": False,
             "externally_verified": False,
             "internally_consistent": False,
@@ -510,13 +510,13 @@ class HardwareGatewayDispatcher:
 
     @staticmethod
     def run_provider_receipt_verifications(
-        telemetry_dir: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        telemetry_dir: str | None = None,
+    ) -> dict[str, Any]:
         """Run repository-local receipt consistency checks."""
         return ProviderReceiptValidator.verify_all_provider_receipts(telemetry_dir)
 
     @staticmethod
-    def run_all_hardware_verifications() -> Dict[str, Any]:
+    def run_all_hardware_verifications() -> dict[str, Any]:
         circuit = QuantumAST(num_qubits=3)
         circuit.h(0)
         circuit.cx(0, 1)

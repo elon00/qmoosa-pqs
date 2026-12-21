@@ -6,12 +6,12 @@ peephole transforms, evolving pass sequences, verifying formal equivalence,
 and persisting improvements to permanently surpass static synthesis platforms.
 """
 
-import os
 import json
 import math
-import random
-from typing import List, Dict, Any, Optional, Tuple, Callable
-from .ast_circuit import QuantumAST, GateNode, GateType
+import os
+from typing import Any
+
+from .ast_circuit import GateNode, GateType, QuantumAST
 from .constraint_solver import ConstraintSolver, OptimizationPass
 from .execution_engine import QuantumExecutionEngine
 
@@ -26,7 +26,7 @@ class RSIPeepholeRule:
         self.gate_saving = gate_saving
         self.verified = verified
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "rule_id": self.rule_id,
             "pattern": self.pattern,
@@ -67,7 +67,7 @@ class RSIBenchmarkResult:
     def depth_reduction_pct(self) -> float:
         return round(((self.initial_depth - self.optimized_depth) / max(1, self.initial_depth)) * 100, 2)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "benchmark_name": self.benchmark_name,
             "initial_gates": self.initial_gates,
@@ -89,15 +89,15 @@ class RavenRSIEngine:
     verifying exact mathematical equivalence and caching discovered compiler rules.
     """
 
-    def __init__(self, knowledge_file: Optional[str] = None):
+    def __init__(self, knowledge_file: str | None = None):
         self.project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         self.knowledge_file = knowledge_file or os.path.join(self.project_root, "artifacts", "rsi_knowledge_base.json")
         self.execution_engine = QuantumExecutionEngine()
-        self.discovered_rules: List[RSIPeepholeRule] = self._load_or_init_knowledge()
+        self.discovered_rules: list[RSIPeepholeRule] = self._load_or_init_knowledge()
         self.generation_count: int = 0
         self.best_fitness: float = 0.0
 
-    def _load_or_init_knowledge(self) -> List[RSIPeepholeRule]:
+    def _load_or_init_knowledge(self) -> list[RSIPeepholeRule]:
         """Loads persistent RSI knowledge base or initializes baseline rules."""
         if os.path.exists(self.knowledge_file):
             try:
@@ -142,7 +142,7 @@ class RavenRSIEngine:
         with open(self.knowledge_file, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
 
-    def run_rsi_cycle(self, iterations: int = 3) -> Dict[str, Any]:
+    def run_rsi_cycle(self, iterations: int = 3) -> dict[str, Any]:
         """
         Executes a recursive self-improvement cycle:
         1. Run multi-circuit benchmarks
@@ -151,7 +151,7 @@ class RavenRSIEngine:
         4. Formally verify mathematical equivalence
         5. Persist winning improvements
         """
-        cycle_history: List[Dict[str, Any]] = []
+        cycle_history: list[dict[str, Any]] = []
 
         for it in range(iterations):
             self.generation_count += 1
@@ -197,7 +197,7 @@ class RavenRSIEngine:
             "cycle_history": cycle_history,
         }
 
-    def optimize_with_rsi(self, ast: QuantumAST) -> Tuple[QuantumAST, List[OptimizationPass]]:
+    def optimize_with_rsi(self, ast: QuantumAST) -> tuple[QuantumAST, list[OptimizationPass]]:
         """
         Applies evolved RSI-driven compilation passes to a given circuit AST.
         Outperforms static Classiq passes by chaining evolved peephole rules.
@@ -218,7 +218,7 @@ class RavenRSIEngine:
 
         return rsi_ast, passes
 
-    def _apply_rsi_peephole_passes(self, ast: QuantumAST) -> Tuple[QuantumAST, OptimizationPass]:
+    def _apply_rsi_peephole_passes(self, ast: QuantumAST) -> tuple[QuantumAST, OptimizationPass]:
         """Applies learned peephole optimization rules iteratively."""
         g_before = len(ast.gates)
         d_before = ast.calculate_depth()
@@ -227,7 +227,7 @@ class RavenRSIEngine:
         cancelled = 0
 
         # Pass: Cancel H-Z-H -> X or H-X-H -> Z
-        new_gates: List[GateNode] = []
+        new_gates: list[GateNode] = []
         i = 0
         gates = curr.gates
         n = len(gates)
@@ -266,9 +266,9 @@ class RavenRSIEngine:
         )
         return curr, pass_telemetry
 
-    def _run_benchmark_suite(self) -> List[RSIBenchmarkResult]:
+    def _run_benchmark_suite(self) -> list[RSIBenchmarkResult]:
         """Runs compilation benchmarks across canonical quantum algorithms."""
-        results: List[RSIBenchmarkResult] = []
+        results: list[RSIBenchmarkResult] = []
 
         # Benchmark 1: 4-Qubit GHZ State
         ghz = QuantumAST(num_qubits=4, name="bm_ghz")
@@ -337,7 +337,7 @@ class RavenRSIEngine:
             equivalence_verified=eq_verified,
         )
 
-    def _hypothesize_mutation(self) -> Optional[RSIPeepholeRule]:
+    def _hypothesize_mutation(self) -> RSIPeepholeRule | None:
         """Proposes a new peephole rewrite rule candidate based on empirical gap analysis."""
         rule_num = len(self.discovered_rules) + 1
         candidates = [

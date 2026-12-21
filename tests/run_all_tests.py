@@ -5,22 +5,22 @@ Quantum Execution Engine simulation proofs, Web 4.0 Attestation receipts, and Au
 end-to-end synthesis regression checks. Passing is repository evidence, not external certification.
 """
 
-import unittest
-import sys
 import os
+import sys
 import time
+import unittest
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from agent.agent import QuantumAgent
-from core.pqc_crypto import PQCKATRunner
-from core.execution_engine import QuantumExecutionEngine
 from core.conway_engine import run_conway_verifications
-from core.web4_bridge import run_web4_attestation_verifications
+from core.execution_engine import QuantumExecutionEngine
 from core.hardware_gateway import HardwareGatewayDispatcher
 from core.nist_kat_data import ExternalNISTKATValidator
+from core.pqc_crypto import PQCKATRunner
+from core.web4_bridge import run_web4_attestation_verifications
 
 
 def run_master_test_suite():

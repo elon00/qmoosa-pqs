@@ -5,19 +5,19 @@ NIST Security Category mappings (FIPS 203/204 Table 1), and operational
 cryptographic primitives for quantum-safe key exchange and digital signatures.
 """
 
-from typing import Dict, Any, List, Optional, Tuple
 import math
-import sys
 import os
+import sys
+from typing import Any
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 try:
-    from core.ast_circuit import QuantumAST, GateType
-    from core.pqc_crypto import ML_KEM_768, ML_DSA_65, PQCKATRunner
+    from core.ast_circuit import GateType, QuantumAST
+    from core.pqc_crypto import ML_DSA_65, ML_KEM_768, PQCKATRunner
 except ImportError:
-    from .ast_circuit import QuantumAST, GateType
-    from .pqc_crypto import ML_KEM_768, ML_DSA_65, PQCKATRunner
+    from .ast_circuit import QuantumAST
+    from .pqc_crypto import ML_DSA_65, ML_KEM_768, PQCKATRunner
 
 
 class PQCSecurityAssessment:
@@ -53,7 +53,7 @@ class PQCSecurityAssessment:
         self.ciphertext_or_sig_bytes = ciphertext_or_sig_bytes
         self.private_key_bytes = private_key_bytes
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "algorithm": self.algorithm_name,
             "standard": self.standard,
@@ -179,21 +179,23 @@ class PQCBridge:
         return cls.SCHEMES.get(scheme_name, cls.SCHEMES["ML-KEM-768"])
 
     @classmethod
-    def list_schemes(cls) -> List[Dict[str, Any]]:
+    def list_schemes(cls) -> list[dict[str, Any]]:
         return [v.to_dict() for v in cls.SCHEMES.values()]
 
     @classmethod
-    def execute_ml_kem_roundtrip(cls, seed: Optional[bytes] = None) -> Dict[str, Any]:
-        """Executes real NIST FIPS 203 ML-KEM-768 key encapsulation and decapsulation."""
-        ek, dk = ML_KEM_768.keygen(seed=seed)
-        ct, ss_enc = ML_KEM_768.encaps(ek, seed=seed)
+    def execute_ml_kem_roundtrip(cls, seed: bytes | None = None) -> dict[str, Any]:
+        """Executes real PQClean-backed ML-KEM-768 key encapsulation and decapsulation."""
+        if seed is not None:
+            raise ValueError("Deterministic seed is not supported by pqcrypto.kem.ml_kem_768; omit seed.")
+        ek, dk = ML_KEM_768.keygen()
+        ct, ss_enc = ML_KEM_768.encaps(ek)
         ss_dec = ML_KEM_768.decaps(dk, ct)
 
         success = (ss_enc == ss_dec)
         return {
-            "status": "CRYPTO_KAT_VERIFIED" if success else "FAILED",
+            "status": "PQCRYPTO_ROUNDTRIP_VERIFIED" if success else "FAILED",
             "algorithm": "ML-KEM-768",
-            "standard": "NIST FIPS 203",
+            "standard": "NIST FIPS 203 (pqcrypto/PQClean, not FIPS 140-3 CMVP)",
             "nist_category": 3,
             "roundtrip_verified": success,
             "public_key_length": len(ek),
@@ -205,25 +207,31 @@ class PQCBridge:
 
     @classmethod
     def execute_ml_dsa_roundtrip(
-        cls, message: bytes = b"QMoosa-PQ PQC Quantum Bridge Verification Message", seed: Optional[bytes] = None
-    ) -> Dict[str, Any]:
-        """Executes real NIST FIPS 204 ML-DSA-65 signature generation and verification."""
-        pk, sk = ML_DSA_65.keygen(seed=seed)
+        cls, message: bytes = b"QMoosa-PQ PQC Quantum Bridge Verification Message", seed: bytes | None = None
+    ) -> dict[str, Any]:
+        """Executes real PQClean-backed ML-DSA-65 signature generation and verification."""
+        if seed is not None:
+            raise ValueError("Deterministic seed is not supported by pqcrypto.sign.ml_dsa_65; omit seed.")
+        pk, sk = ML_DSA_65.keygen()
         sig = ML_DSA_65.sign(sk, message)
         verified = ML_DSA_65.verify(pk, message, sig)
 
-        # Tamper check: alter 1 byte of message
+        # Tamper check: alter 1 byte of message and 1 byte of signature
         tampered_msg = message + b"!"
         tamper_rejected = not ML_DSA_65.verify(pk, tampered_msg, sig)
+        corrupted = bytearray(sig)
+        corrupted[len(corrupted) // 2] ^= 0x01
+        sig_flip_rejected = not ML_DSA_65.verify(pk, message, bytes(corrupted))
 
-        success = verified and tamper_rejected
+        success = verified and tamper_rejected and sig_flip_rejected
         return {
-            "status": "CRYPTO_KAT_VERIFIED" if success else "FAILED",
+            "status": "PQCRYPTO_ROUNDTRIP_VERIFIED" if success else "FAILED",
             "algorithm": "ML-DSA-65",
-            "standard": "NIST FIPS 204",
+            "standard": "NIST FIPS 204 (pqcrypto/PQClean, not FIPS 140-3 CMVP)",
             "nist_category": 3,
             "signature_verified": verified,
             "tamper_rejected": tamper_rejected,
+            "signature_flip_rejected": sig_flip_rejected,
             "public_key_length": len(pk),
             "private_key_length": len(sk),
             "signature_length": len(sig),
@@ -231,7 +239,7 @@ class PQCBridge:
         }
 
     @classmethod
-    def run_all_kats(cls) -> Dict[str, Any]:
+    def run_all_kats(cls) -> dict[str, Any]:
         """Runs deterministic Known-Answer Tests across both ML-KEM-768 and ML-DSA-65."""
         return PQCKATRunner.run_all_kats()
 

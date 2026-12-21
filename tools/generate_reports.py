@@ -6,18 +6,18 @@ Generates Phase 7 reports:
 - reports/RELEASE_READINESS.md
 """
 
+import hashlib
+import json
 import os
 import sys
-import json
 import time
-import hashlib
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from integrations.classiq_adapter import ClassiqAdapter
 from core.raven_experiment_engine import RavenStyleExperimentEngine, RSIPeepholeRule
+from integrations.classiq_adapter import ClassiqAdapter
 
 
 def main():

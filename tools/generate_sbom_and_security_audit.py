@@ -4,18 +4,17 @@ Generates CycloneDX-style SBOM JSON, scans repository for secrets, checks licens
 and generates reports/SECURITY_AUDIT.md.
 """
 
-import os
-import sys
-import json
-import re
 import hashlib
+import json
+import os
+import re
 import time
-from typing import Dict, Any, List
+from typing import Any
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def scan_for_secrets(root_dir: str) -> List[Dict[str, Any]]:
+def scan_for_secrets(root_dir: str) -> list[dict[str, Any]]:
     """Scans repository files for leaked secrets, private keys, or high-entropy tokens."""
     findings = []
     # Ignore git, cache, and virtual environments
@@ -55,7 +54,7 @@ def scan_for_secrets(root_dir: str) -> List[Dict[str, Any]]:
     return findings
 
 
-def generate_sbom(root_dir: str) -> Dict[str, Any]:
+def generate_sbom(root_dir: str) -> dict[str, Any]:
     """Generates CycloneDX-style Software Bill of Materials (SBOM)."""
     components = [
         {
