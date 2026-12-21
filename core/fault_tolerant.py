@@ -155,7 +155,7 @@ class FaultTolerantResourceEstimator:
         log_ratio = math.log(max(1e-6, ratio))
         required_exponent = math.log(max(1e-18, error_budget_per_gate / 0.1)) / log_ratio
 
-        calculated_d = int(math.ceil((2 * required_exponent) - 1))
+        calculated_d = math.ceil((2 * required_exponent) - 1)
         # Surface code distance d must be an odd integer >= 3
         calculated_d = max(calculated_d, 3)
         if calculated_d % 2 == 0:
@@ -165,11 +165,11 @@ class FaultTolerantResourceEstimator:
         qubits_per_patch = 2 * (calculated_d ** 2)
 
         # Lattice Surgery Routing: 1 routing patch per logical qubit for braiding/merging
-        routing_patches = max(1, int(math.ceil(logical_qubits * 0.8)))
+        routing_patches = max(1, math.ceil(logical_qubits * 0.8))
 
         # Magic State Distillation Factories (15-to-1 Bravyi-Kitaev protocol)
         # Footprint of 1 distillation factory = 15 patches
-        num_factories = max(1, min(4, int(math.ceil(t_count / 100)))) if t_count > 0 else 0
+        num_factories = max(1, min(4, math.ceil(t_count / 100))) if t_count > 0 else 0
         factory_qubit_overhead = num_factories * 15 * qubits_per_patch
 
         # Total Physical Qubits

@@ -14,7 +14,7 @@ from typing import Any
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 try:
-    from core.pqc_crypto import DSA_PK_BYTES, DSA_SIG_BYTES, ML_DSA_65, ML_KEM_768
+    from core.pqc_crypto import ML_DSA_65, ML_KEM_768
 except ImportError:
     from .pqc_crypto import ML_DSA_65, ML_KEM_768
 

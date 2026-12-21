@@ -32,7 +32,7 @@ class TestConstraintSolver(unittest.TestCase):
         solver = ConstraintSolver(target_topology="all_to_all")
         ast = QuantumAST(1)
         ast.rz(math.pi / 4, 0).rz(math.pi / 4, 0)
-        opt_ast, passes = solver.solve_and_optimize(ast)
+        opt_ast, _passes = solver.solve_and_optimize(ast)
         self.assertEqual(len(opt_ast.gates), 1)
         self.assertAlmostEqual(opt_ast.gates[0].params[0], math.pi / 2, places=4)
 
@@ -41,7 +41,7 @@ class TestConstraintSolver(unittest.TestCase):
         ast = QuantumAST(3)
         # Qubit 0 and 2 are not directly adjacent in linear topology: distance = 2
         ast.cx(0, 2)
-        opt_ast, passes = solver.solve_and_optimize(ast)
+        opt_ast, _passes = solver.solve_and_optimize(ast)
         # Should insert SWAP operations to route
         swap_gates = [g for g in opt_ast.gates if g.gate_type == GateType.SWAP]
         self.assertGreater(len(swap_gates), 0)

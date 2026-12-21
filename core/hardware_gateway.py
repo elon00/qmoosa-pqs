@@ -46,9 +46,12 @@ def _load_env_file():
 _load_env_file()
 
 try:
-    from core.ast_circuit import GateType, QuantumAST
+    from core.ast_circuit import QuantumAST
     from core.execution_engine import QuantumExecutionEngine
-    from core.qpu_adapter import IBMQCloudLifecycleAdapter, OriginCloudLifecycleAdapter
+    from core.qpu_adapter import (  # noqa: F401
+        IBMQCloudLifecycleAdapter,
+        OriginCloudLifecycleAdapter,
+    )
     from core.transpiler import OpenQASMTranspiler, OriginPilotTranspiler
 except ImportError:
     from .ast_circuit import QuantumAST

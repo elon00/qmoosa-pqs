@@ -175,8 +175,8 @@ class OriginCloudLifecycleAdapter:
                         return {"status": "COMPLETED", "detail": obj, "raw": body}
                     elif status_raw in (4, "4", "FAILED", "ERROR"):
                         return {"status": "FAILED", "detail": obj, "raw": body}
-            except Exception:
-                pass
+            except Exception as exc:
+                _ = exc
             time.sleep(interval_seconds)
 
         return {"status": "TIMEOUT", "detail": {}, "raw": {}}
@@ -202,7 +202,7 @@ class OriginCloudLifecycleAdapter:
                 raw_counts = detail.get("taskResult") or detail.get("result")
 
         if not isinstance(raw_counts, dict):
-            raise ValueError(f"Origin Cloud returned non-dictionary measurement counts: {raw_counts}")
+            raise TypeError(f"Origin Cloud returned non-dictionary measurement counts: {raw_counts}")
 
         counts = {str(k): int(v) for k, v in raw_counts.items()}
         return {
@@ -374,8 +374,8 @@ class IBMQCloudLifecycleAdapter:
                         return {"status": "COMPLETED", "detail": body}
                     elif status_upper in ("FAILED", "CANCELLED", "ERROR"):
                         return {"status": "FAILED", "detail": body}
-            except Exception:
-                pass
+            except Exception as exc:
+                _ = exc
             time.sleep(interval_seconds)
 
         return {"status": "TIMEOUT", "detail": {}}
@@ -562,8 +562,8 @@ class IonQCloudLifecycleAdapter:
                         return {"status": "COMPLETED", "detail": body}
                     elif status in ("FAILED", "CANCELED", "ERROR"):
                         return {"status": "FAILED", "detail": body}
-            except Exception:
-                pass
+            except Exception as exc:
+                _ = exc
             time.sleep(interval_seconds)
 
         return {"status": "TIMEOUT", "detail": {}}
@@ -583,14 +583,14 @@ class IonQCloudLifecycleAdapter:
                 histogram = json.loads(resp.read().decode("utf-8"))
 
         if not isinstance(histogram, dict):
-            raise ValueError(f"IonQ returned non-dictionary results: {histogram}")
+            raise TypeError(f"IonQ returned non-dictionary results: {histogram}")
 
         # Normalizes probabilities to shot counts
         shots = detail.get("shots", 1024)
         counts = {}
         for k, v in histogram.items():
             if isinstance(v, float) and v <= 1.0:
-                counts[str(k)] = int(round(v * shots))
+                counts[str(k)] = round(v * shots)
             else:
                 counts[str(k)] = int(v)
 

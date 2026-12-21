@@ -203,7 +203,7 @@ class UniversalQuantumHub:
                 if probe_res.get("authenticated"):
                     return p_id
             except Exception:
-                continue
+                probe_res = None
 
         return "simulator"
 

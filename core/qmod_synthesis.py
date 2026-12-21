@@ -14,12 +14,12 @@ from .ast_circuit import QuantumAST
 
 class TargetGateSet:
     """Standard gate sets supported across major quantum hardware architectures."""
-    IBM = ["cx", "sx", "x", "rz", "id"]
-    RIGETTI = ["cz", "rx", "rz"]
-    IONQ = ["gpi", "gpi2", "ms"]
-    ORIGIN = ["cz", "rx", "ry", "rz"]
-    NEUTRAL_ATOMS = ["cz", "ry", "rz"]
-    GENERIC = ["h", "x", "y", "z", "cx", "cz", "swap", "rx", "ry", "rz", "t", "s"]
+    IBM = ("cx", "sx", "x", "rz", "id")
+    RIGETTI = ("cz", "rx", "rz")
+    IONQ = ("gpi", "gpi2", "ms")
+    ORIGIN = ("cz", "rx", "ry", "rz")
+    NEUTRAL_ATOMS = ("cz", "ry", "rz")
+    GENERIC = ("h", "x", "y", "z", "cx", "cz", "swap", "rx", "ry", "rz", "t", "s")
 
 
 class SynthesisConstraints:
@@ -167,7 +167,7 @@ class QmodSynthesisEngine:
             )
 
         ast = QuantumAST(num_qubits=total_qubits, name=model.name)
-        uncomputation_stack: list[Callable[[], None]] = []
+        _uncomputation_stack: list[Callable[[], None]] = []
         synthesized_blocks_info: list[dict[str, Any]] = []
 
         # Step 2: Sequentially expand functional blocks into gate representations
@@ -357,7 +357,7 @@ class QmodSynthesisEngine:
         for q in qubits:
             ast.h(q)
 
-        num_iterations = iterations if iterations is not None else max(1, int(round((math.pi / 4) * math.sqrt(2 ** n))))
+        num_iterations = iterations if iterations is not None else max(1, round((math.pi / 4) * math.sqrt(2 ** n)))
 
         for _ in range(num_iterations):
             # Oracle: Mark target state

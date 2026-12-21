@@ -15,7 +15,7 @@ from typing import Any
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 try:
-    from core.ast_circuit import GateNode, GateType, QuantumAST
+    from core.ast_circuit import GateType, QuantumAST
 except ImportError:
     from .ast_circuit import GateType, QuantumAST
 
@@ -172,7 +172,7 @@ class CellularGridRouter:
 
         automaton = ConwayAutomaton(rows=self.grid_rows, cols=self.grid_cols)
         # Seed automaton with initial qubit placement
-        for q, (r, c) in coords.items():
+        for (r, c) in coords.values():
             automaton.set_cell(r, c, 1)
 
         for gate in ast.gates:

@@ -49,7 +49,7 @@ class GateNode:
     @property
     def all_qubits(self) -> list[int]:
         """Returns all qubit indices involved in this gate."""
-        return sorted(list(set(self.controls + self.targets)))
+        return sorted(set(self.controls + self.targets))
 
     @property
     def is_two_qubit(self) -> bool:
@@ -65,9 +65,12 @@ class GateNode:
         if self.gate_type in (GateType.H, GateType.X, GateType.Y, GateType.Z, GateType.CX, GateType.CZ, GateType.SWAP):
             return True
         # Rotation gates:
-        if self.gate_type in (GateType.RX, GateType.RY, GateType.RZ, GateType.PHASE):
-            if self.params and other.params:
-                return abs((self.params[0] + other.params[0]) % (2 * 3.141592653589793)) < 1e-6
+        if (
+            self.gate_type in (GateType.RX, GateType.RY, GateType.RZ, GateType.PHASE)
+            and self.params
+            and other.params
+        ):
+            return abs((self.params[0] + other.params[0]) % (2 * 3.141592653589793)) < 1e-6
         return False
 
     def to_dict(self) -> dict[str, Any]:
@@ -282,10 +285,10 @@ class QuantumAST:
         total_cols = max(qubit_cols) if qubit_cols else 1
 
         # Step 2: Build wire grids
-        wires = [[f"q[{i}]: " for _ in range(total_cols + 1)] for i in range(self.num_qubits)]
+        _wires = [[f"q[{i}]: " for _ in range(total_cols + 1)] for i in range(self.num_qubits)]
 
         # Fill with standard wire dashes
-        col_widths = [7] * total_cols
+        _col_widths = [7] * total_cols
         grid = [["-------" for _ in range(total_cols)] for _ in range(self.num_qubits)]
 
         for gate, col in gate_placements:
