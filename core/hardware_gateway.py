@@ -48,9 +48,9 @@ _load_env_file()
 try:
     from core.ast_circuit import QuantumAST
     from core.execution_engine import QuantumExecutionEngine
-    from core.qpu_adapter import IBMQCloudLifecycleAdapter as IBMQCloudLifecycleAdapter
-    from core.qpu_adapter import (
-        OriginCloudLifecycleAdapter as OriginCloudLifecycleAdapter,
+    from core.qpu_adapter import (  # noqa: F401
+        IBMQCloudLifecycleAdapter,
+        OriginCloudLifecycleAdapter,
     )
     from core.transpiler import OpenQASMTranspiler, OriginPilotTranspiler
 except ImportError:
