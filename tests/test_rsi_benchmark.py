@@ -1,5 +1,6 @@
 """Truthful regression tests for local optimization benchmarking."""
 import unittest
+
 from tools.rsi_benchmark import evaluate
 
 

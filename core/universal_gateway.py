@@ -18,35 +18,31 @@ Provides unified:
 - Standardized machine-verifiable provider receipts
 """
 
-import os
-import sys
-import json
-import time
 import hashlib
-from typing import Dict, Any, List, Optional, Tuple
-from datetime import datetime, timezone
+import os
+import time
+from datetime import UTC, datetime
+from typing import Any
 
 from core.ast_circuit import QuantumAST
-from core.transpiler import (
-    OpenQASMTranspiler,
-    OriginPilotTranspiler,
-    IonQJSONTranspiler,
-    RigettiQuilTranspiler,
-)
 from core.execution_engine import QuantumExecutionEngine
 from core.hardware_gateway import (
-    _load_env_file,
-    HardwareJobResult,
     IBM_HERON_CALIBRATION,
-    ORIGIN_WUKONG_CALIBRATION,
-    ProviderReceiptValidator,
+    HardwareJobResult,
+    _load_env_file,
 )
 from core.qpu_adapter import (
-    OriginCloudLifecycleAdapter,
+    AWSBraketCloudLifecycleAdapter,
     IBMQCloudLifecycleAdapter,
     IonQCloudLifecycleAdapter,
-    AWSBraketCloudLifecycleAdapter,
+    OriginCloudLifecycleAdapter,
     RigettiCloudLifecycleAdapter,
+)
+from core.transpiler import (
+    IonQJSONTranspiler,
+    OpenQASMTranspiler,
+    OriginPilotTranspiler,
+    RigettiQuilTranspiler,
 )
 
 _load_env_file()
@@ -115,7 +111,7 @@ class UniversalQuantumHub:
     }
 
     @classmethod
-    def discover_configured_providers(cls) -> Dict[str, bool]:
+    def discover_configured_providers(cls) -> dict[str, bool]:
         """Detects which quantum providers currently have API credentials configured in .env."""
         _load_env_file()
         status = {}
@@ -127,7 +123,7 @@ class UniversalQuantumHub:
         return status
 
     @classmethod
-    def probe_all_providers(cls) -> List[Dict[str, Any]]:
+    def probe_all_providers(cls) -> list[dict[str, Any]]:
         """Live-probes network reachability and authentication across all quantum providers."""
         results = []
         conf = cls.discover_configured_providers()
@@ -212,7 +208,7 @@ class UniversalQuantumHub:
         return "simulator"
 
     @classmethod
-    def transpile_for_provider(cls, circuit: QuantumAST, provider: str) -> Tuple[str, str]:
+    def transpile_for_provider(cls, circuit: QuantumAST, provider: str) -> tuple[str, str]:
         """Transpiles circuit into provider's native format."""
         p_clean = provider.lower()
         if p_clean == "ibm" or p_clean == "aws_braket":
@@ -265,7 +261,7 @@ class UniversalQuantumHub:
                     circuit_depth=circuit.calculate_depth(),
                     gate_count=len(circuit.gates),
                     execution_time_ms=exec_time,
-                    timestamp=datetime.now(timezone.utc).isoformat(),
+                    timestamp=datetime.now(UTC).isoformat(),
                 )
             else:
                 # Calibrated fallback
@@ -285,7 +281,7 @@ class UniversalQuantumHub:
                     circuit_depth=circuit.calculate_depth(),
                     gate_count=len(circuit.gates),
                     execution_time_ms=exec_time,
-                    timestamp=datetime.now(timezone.utc).isoformat(),
+                    timestamp=datetime.now(UTC).isoformat(),
                 )
         else:
             # High-Precision Simulation
@@ -305,5 +301,5 @@ class UniversalQuantumHub:
                 circuit_depth=circuit.calculate_depth(),
                 gate_count=len(circuit.gates),
                 execution_time_ms=exec_time,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )

@@ -45,6 +45,9 @@ jobs:
         print("TLS policy check passed")
         PY
 
+    - name: Install real PQC dependency (pqcrypto)
+      run: python -m pip install -r requirements.txt
+
     - name: Run QMoosa-PQS Master Test Runner
       run: |
         python tests/run_all_tests.py

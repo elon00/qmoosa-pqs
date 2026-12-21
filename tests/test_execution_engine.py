@@ -3,17 +3,17 @@ Unit tests for the Quantum Circuit Execution Engine.
 Validates statevector evolution, projective measurement sampling, and quantum algorithmic proofs.
 """
 
-import unittest
 import math
-import sys
 import os
+import sys
+import unittest
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from core.ast_circuit import QuantumAST
-from core.execution_engine import QuantumExecutionEngine, SimulationResult
+from core.execution_engine import QuantumExecutionEngine
 
 
 class TestQuantumExecutionEngine(unittest.TestCase):

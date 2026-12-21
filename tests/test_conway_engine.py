@@ -2,9 +2,9 @@
 Unit tests for the Conway Universal Cellular Automaton & 2D Grid Routing Engine.
 """
 
-import unittest
-import sys
 import os
+import sys
+import unittest
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
@@ -12,8 +12,8 @@ if PROJECT_ROOT not in sys.path:
 
 from core.ast_circuit import QuantumAST
 from core.conway_engine import (
-    ConwayAutomaton,
     CellularGridRouter,
+    ConwayAutomaton,
     ConwayEntropyGenerator,
     run_conway_verifications,
 )

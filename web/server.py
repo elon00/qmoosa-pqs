@@ -10,11 +10,12 @@ Provides static UI serving and comprehensive REST API endpoints:
 - /api/agent_swarm: Full 9-agent collaborative swarm execution
 """
 
-import sys
-import os
-import json
 import argparse
+import json
+import os
+import sys
 from http.server import HTTPServer, SimpleHTTPRequestHandler
+from typing import Any
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
@@ -22,9 +23,8 @@ if PROJECT_ROOT not in sys.path:
 
 from agent.agent import QuantumAgent
 from agent.agentic_orchestrator import AgenticQuantumSwarm
-from integrations.rea_adapter import REAAdapter
-from integrations.classiq_adapter import ClassiqAdapter
 from core.raven_experiment_engine import RavenStyleExperimentEngine, RSIPeepholeRule
+from integrations.rea_adapter import REAAdapter
 
 
 class QMoosaHTTPRequestHandler(SimpleHTTPRequestHandler):
@@ -54,7 +54,14 @@ class QMoosaHTTPRequestHandler(SimpleHTTPRequestHandler):
             super().do_GET()
 
     def do_POST(self):
-        content_len = int(self.headers.get("Content-Length", 0))
+        try:
+            content_len = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            self._send_json_response({"error": "Invalid Content-Length", "status": "BAD_REQUEST"}, status=400)
+            return
+        if content_len < 0 or content_len > 1_048_576:
+            self._send_json_response({"error": "Payload too large", "status": "PAYLOAD_TOO_LARGE"}, status=413)
+            return
         post_body = self.rfile.read(content_len) if content_len > 0 else b"{}"
 
         try:
@@ -114,7 +121,7 @@ class QMoosaHTTPRequestHandler(SimpleHTTPRequestHandler):
         else:
             self._send_json_response({"error": "Report not yet generated", "status": "NOT_FOUND"}, status=404)
 
-    def _send_json_response(self, data: Dict[str, Any], status: int = 200):
+    def _send_json_response(self, data: dict[str, Any], status: int = 200):
         response_bytes = json.dumps(data, indent=2).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
@@ -127,12 +134,12 @@ class QMoosaHTTPRequestHandler(SimpleHTTPRequestHandler):
 def run_server(port: int = 8088):
     server_address = ("", port)
     httpd = HTTPServer(server_address, QMoosaHTTPRequestHandler)
-    print(f"=========================================================")
-    print(f"  QMoosa-PQS Quantum AI Agentics Superplatform Server")
+    print("=========================================================")
+    print("  QMoosa-PQS Quantum AI Agentics Superplatform Server")
     print(f"  URL: http://localhost:{port}")
-    print(f"  Reality Mode: ACTIVE (Zero Hallucination Protocol)")
-    print(f"  Classiq + REA + Raven RSI Modules: LOADED & OPERATIONAL")
-    print(f"=========================================================")
+    print("  Reality Mode: ACTIVE (Zero Hallucination Protocol)")
+    print("  Classiq + REA + Raven RSI Modules: LOADED & OPERATIONAL")
+    print("=========================================================")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

@@ -7,17 +7,17 @@ NOTE: This is strictly a DETERMINISTIC CLASSICAL COMPUTATION LAYER,
 not a quantum processor or PQC replacement.
 """
 
-from typing import List, Tuple, Dict, Any, Optional
 import hashlib
-import sys
 import os
+import sys
+from typing import Any
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 try:
-    from core.ast_circuit import QuantumAST, GateNode, GateType
+    from core.ast_circuit import GateNode, GateType, QuantumAST
 except ImportError:
-    from .ast_circuit import QuantumAST, GateNode, GateType
+    from .ast_circuit import GateType, QuantumAST
 
 
 class ConwayAutomaton:
@@ -106,7 +106,7 @@ class ConwayAutomaton:
         self.generation += 1
         return self.active_cells()
 
-    def evolve(self, generations: int = 1) -> List[int]:
+    def evolve(self, generations: int = 1) -> list[int]:
         """Evolves the automaton for specified generations, returning cell counts."""
         history = [self.active_cells()]
         for _ in range(generations):
@@ -135,7 +135,7 @@ class CellularGridRouter:
         self.grid_cols = grid_cols
         self.capacity = grid_rows * grid_cols
 
-    def initial_placement(self, num_qubits: int) -> Dict[int, Tuple[int, int]]:
+    def initial_placement(self, num_qubits: int) -> dict[int, tuple[int, int]]:
         """Maps logical qubit IDs to 2D grid coordinates (row, col) in a snake order."""
         if num_qubits > self.capacity:
             raise ValueError(f"Qubit count {num_qubits} exceeds grid capacity {self.capacity}")
@@ -151,10 +151,10 @@ class CellularGridRouter:
                     break
         return placement
 
-    def manhattan_distance(self, p1: Tuple[int, int], p2: Tuple[int, int]) -> int:
+    def manhattan_distance(self, p1: tuple[int, int], p2: tuple[int, int]) -> int:
         return abs(p1[0] - p2[0]) + abs(p1[1] - p2[1])
 
-    def route_circuit_on_grid(self, ast: QuantumAST) -> Tuple[QuantumAST, Dict[str, Any]]:
+    def route_circuit_on_grid(self, ast: QuantumAST) -> tuple[QuantumAST, dict[str, Any]]:
         """
         Routes all 2-qubit gates on a 2D grid topology.
         If a CNOT interacts between non-adjacent coordinates (Manhattan distance > 1),
@@ -285,7 +285,7 @@ class ConwayEntropyGenerator:
         return hashlib.sha3_256(history).digest()
 
 
-def run_conway_verifications() -> Dict[str, Any]:
+def run_conway_verifications() -> dict[str, Any]:
     """Runs automated verification tests for Conway's Automaton & 2D Grid Router."""
     # Test 1: Blinker period-2 oscillator test
     ca = ConwayAutomaton(rows=5, cols=5)

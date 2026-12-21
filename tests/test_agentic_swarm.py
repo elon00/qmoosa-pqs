@@ -13,15 +13,15 @@ if PROJECT_ROOT not in sys.path:
 
 from agent.agentic_orchestrator import (
     AgenticQuantumSwarm,
-    QuantumArchitectAgent,
     CircuitSynthesisAgent,
-    QuantumOptimizationAgent,
-    REAInvestigationAgent,
-    ScientificBenchmarkAgent,
-    RavenRSIExperimentAgent,
     PQCSecurityAgent,
-    TestAndDebugAgent,
+    QuantumArchitectAgent,
+    QuantumOptimizationAgent,
+    RavenRSIExperimentAgent,
+    REAInvestigationAgent,
     ReleaseVerificationAgent,
+    ScientificBenchmarkAgent,
+    TestAndDebugAgent,
 )
 from core.qmod_synthesis import SynthesisConstraints
 

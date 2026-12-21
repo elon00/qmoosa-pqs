@@ -5,21 +5,20 @@ typed Quantum Intermediate Representation (QIR), pass management,
 and truthful benchmark comparisons against identical quantum algorithmic workloads.
 """
 
+import hashlib
+import json
 import os
 import sys
-import json
-import math
-import hashlib
-from typing import Dict, Any, List, Optional, Tuple
+from typing import Any
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from core.ast_circuit import QuantumAST, GateNode, GateType
-from core.qmod_synthesis import QmodModel, QmodSynthesisEngine, SynthesisConstraints
+from core.ast_circuit import QuantumAST
 from core.constraint_solver import ConstraintSolver, OptimizationPass
 from core.execution_engine import QuantumExecutionEngine
+from core.qmod_synthesis import QmodModel, QmodSynthesisEngine, SynthesisConstraints
 
 
 class ClassiqAdapterStatus:
@@ -35,7 +34,7 @@ class QuantumPassManager:
         self.target_topology = target_topology
         self.solver = ConstraintSolver(target_topology=target_topology)
 
-    def run_passes(self, ast: QuantumAST) -> Tuple[QuantumAST, List[OptimizationPass]]:
+    def run_passes(self, ast: QuantumAST) -> tuple[QuantumAST, list[OptimizationPass]]:
         """Applies configured sequence of compilation and topology optimization passes."""
         return self.solver.solve_and_optimize(ast)
 
@@ -80,7 +79,7 @@ class ClassiqComparativeBenchmark:
             return 0.0
         return round(((self.qmoosa_depth - self.classiq_depth) / self.classiq_depth) * 100, 2)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "workload": self.workload_name,
             "num_qubits": self.num_qubits,
@@ -131,7 +130,7 @@ class ClassiqAdapter:
             return ClassiqAdapterStatus.SDK_INSTALLED_UNAUTHENTICATED
         return ClassiqAdapterStatus.SDK_INSTALLED_AUTHENTICATED
 
-    def synthesize_model(self, model: QmodModel, constraints: Optional[SynthesisConstraints] = None) -> Tuple[QuantumAST, Dict[str, Any]]:
+    def synthesize_model(self, model: QmodModel, constraints: SynthesisConstraints | None = None) -> tuple[QuantumAST, dict[str, Any]]:
         """
         Synthesizes a declarative QmodModel into a validated QuantumAST.
         If Classiq cloud SDK is authenticated, passes to Classiq compiler;
@@ -151,12 +150,12 @@ class ClassiqAdapter:
 
         return optimized_ast, report
 
-    def run_comparative_benchmark_suite(self) -> Dict[str, Any]:
+    def run_comparative_benchmark_suite(self) -> dict[str, Any]:
         """
         Executes head-to-head reproducible benchmarks across standardized algorithms
         comparing QMoosa synthesis with Classiq-published baseline metrics.
         """
-        results: List[ClassiqComparativeBenchmark] = []
+        results: list[ClassiqComparativeBenchmark] = []
 
         # Benchmark 1: 3-Qubit GHZ State
         ghz_model = QmodModel(name="ghz_3q")

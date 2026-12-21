@@ -4,19 +4,19 @@ Provides decentralized, tamper-evident synthesis receipts digitally signed with
 NIST FIPS 204 (ML-DSA-65) and encapsulated via NIST FIPS 203 (ML-KEM-768).
 """
 
-from typing import Dict, Any, Tuple, Optional
-from datetime import datetime, timezone
-import json
 import hashlib
-import sys
+import json
 import os
+import sys
+from datetime import UTC, datetime
+from typing import Any
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 try:
-    from core.pqc_crypto import ML_KEM_768, ML_DSA_65, DSA_PK_BYTES, DSA_SIG_BYTES
+    from core.pqc_crypto import DSA_PK_BYTES, DSA_SIG_BYTES, ML_DSA_65, ML_KEM_768
 except ImportError:
-    from .pqc_crypto import ML_KEM_768, ML_DSA_65, DSA_PK_BYTES, DSA_SIG_BYTES
+    from .pqc_crypto import ML_DSA_65, ML_KEM_768
 
 
 class Web4ReceiptManager:
@@ -25,7 +25,7 @@ class Web4ReceiptManager:
     Integrates AI Agentics, Conway Cellular Computation, and Quantum Execution telemetry.
     """
 
-    def __init__(self, keypair_seed: Optional[bytes] = None):
+    def __init__(self, keypair_seed: bytes | None = None):
         # Deterministic or random ML-DSA-65 signing keypair
         self.dsa_pk, self.dsa_sk = ML_DSA_65.keygen(seed=keypair_seed)
         # ML-KEM-768 keypair for recipient encryption
@@ -35,16 +35,16 @@ class Web4ReceiptManager:
         self,
         prompt: str,
         circuit_name: str,
-        statistics: Dict[str, Any],
-        conway_telemetry: Dict[str, Any],
-        simulation_result: Dict[str, Any],
+        statistics: dict[str, Any],
+        conway_telemetry: dict[str, Any],
+        simulation_result: dict[str, Any],
         qiskit_code: str,
         origin_qrunes: str,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Creates a complete Web 4.0 Attestation Receipt and signs it with ML-DSA-65.
         """
-        timestamp = datetime.now(timezone.utc).isoformat()
+        timestamp = datetime.now(UTC).isoformat()
 
         # Canonical body for signing
         body = {
@@ -110,7 +110,7 @@ class Web4ReceiptManager:
         }
 
     @staticmethod
-    def verify_receipt(receipt: Dict[str, Any]) -> bool:
+    def verify_receipt(receipt: dict[str, Any]) -> bool:
         """
         Validates the authenticity and tamper-resistance of a Web 4.0 receipt.
         """
@@ -127,9 +127,9 @@ class Web4ReceiptManager:
             return False
 
 
-def run_web4_attestation_verifications() -> Dict[str, Any]:
+def run_web4_attestation_verifications() -> dict[str, Any]:
     """Automated test routine for Web 4.0 attestation receipts."""
-    mgr = Web4ReceiptManager(keypair_seed=bytes([0x77] * 32))
+    mgr = Web4ReceiptManager()
     receipt = mgr.create_attestation_receipt(
         prompt="Create a 3-qubit GHZ state with Conway routing",
         circuit_name="ghz_entangled_circuit",

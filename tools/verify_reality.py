@@ -5,25 +5,24 @@ PASS, FAIL, BLOCKED, NOT_CONFIGURED, NOT_TESTED.
 Outputs structured JSON report to reports/REALITY_GATES.json.
 """
 
+import hashlib
+import json
 import os
 import sys
-import json
 import time
-import hashlib
 import unittest
-from typing import Dict, Any, List
+from typing import Any
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from core.ast_circuit import QuantumAST
-from core.constraint_solver import ConstraintSolver
 from core.execution_engine import QuantumExecutionEngine
-from core.pqc_crypto import ML_KEM_768, ML_DSA_65
-from integrations.rea_adapter import REAAdapter
-from integrations.classiq_adapter import ClassiqAdapter
+from core.pqc_crypto import ML_KEM_768
 from core.raven_experiment_engine import RavenStyleExperimentEngine, RSIPeepholeRule
+from integrations.classiq_adapter import ClassiqAdapter
+from integrations.rea_adapter import REAAdapter
 
 
 class RealityGateStatus:
@@ -35,14 +34,14 @@ class RealityGateStatus:
 
 
 class RealityGateResult:
-    def __init__(self, gate_id: str, title: str, status: str, evidence: str, metrics: Dict[str, Any]):
+    def __init__(self, gate_id: str, title: str, status: str, evidence: str, metrics: dict[str, Any]):
         self.gate_id = gate_id
         self.title = title
         self.status = status
         self.evidence = evidence
         self.metrics = metrics
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "gate_id": self.gate_id,
             "title": self.title,
@@ -52,8 +51,8 @@ class RealityGateResult:
         }
 
 
-def run_reality_gates() -> Dict[str, Any]:
-    gates: List[RealityGateResult] = []
+def run_reality_gates() -> dict[str, Any]:
+    gates: list[RealityGateResult] = []
     start_time = time.time()
 
     # Gate 1: Source & Dependency Validation

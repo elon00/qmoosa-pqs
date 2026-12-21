@@ -17,13 +17,13 @@ class TestRepositoryPQCRegressionVectors(unittest.TestCase):
         self.assertEqual(report["status"], "REPOSITORY_VECTOR_CHECKS_PASS")
         self.assertEqual(
             report["vector_provenance"],
-            "REPOSITORY_DEFINED_NOT_OFFICIAL_NIST_KAT",
+            "OS_CSPRNG_ROUNDTRIP_NOT_OFFICIAL_NIST_KAT",
         )
         self.assertGreaterEqual(report["vectors_evaluated"], 3)
         for vector in report["vector_details"]:
-            self.assertTrue(vector["deterministic_keygen"])
             self.assertTrue(vector["wire_format_valid"])
             self.assertTrue(vector["roundtrip_valid"])
+            self.assertTrue(vector["wrong_key_rejected"])
             self.assertTrue(vector["corrupted_ciphertext_changes_secret"])
 
     def test_ml_dsa_repository_vectors(self):
@@ -31,15 +31,16 @@ class TestRepositoryPQCRegressionVectors(unittest.TestCase):
         self.assertEqual(report["status"], "REPOSITORY_VECTOR_CHECKS_PASS")
         self.assertEqual(
             report["vector_provenance"],
-            "REPOSITORY_DEFINED_NOT_OFFICIAL_NIST_KAT",
+            "OS_CSPRNG_ROUNDTRIP_NOT_OFFICIAL_NIST_KAT",
         )
         self.assertGreaterEqual(report["vectors_evaluated"], 3)
         for vector in report["vector_details"]:
-            self.assertTrue(vector["deterministic_keygen"])
             self.assertTrue(vector["wire_format_valid"])
             self.assertTrue(vector["signature_valid"])
             self.assertTrue(vector["msg_tamper_rejected"])
             self.assertTrue(vector["sig_tamper_rejected"])
+            self.assertTrue(vector["wrong_key_rejected"])
+            self.assertTrue(vector["zero_forge_rejected"])
 
     def test_bundle_explicitly_denies_official_kat_provenance(self):
         bundle = ExternalNISTKATValidator.run_all_external_kats()

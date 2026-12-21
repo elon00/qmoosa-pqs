@@ -5,7 +5,7 @@ independent of hardware backends.
 """
 
 from enum import Enum
-from typing import List, Dict, Any, Optional, Tuple
+from typing import Any
 
 
 class GateType(str, Enum):
@@ -33,11 +33,11 @@ class GateNode:
     def __init__(
         self,
         gate_type: GateType,
-        targets: List[int],
-        controls: Optional[List[int]] = None,
-        params: Optional[List[float]] = None,
-        label: Optional[str] = None,
-        classical_target: Optional[int] = None,
+        targets: list[int],
+        controls: list[int] | None = None,
+        params: list[float] | None = None,
+        label: str | None = None,
+        classical_target: int | None = None,
     ):
         self.gate_type = gate_type
         self.targets = list(targets)
@@ -47,7 +47,7 @@ class GateNode:
         self.classical_target = classical_target
 
     @property
-    def all_qubits(self) -> List[int]:
+    def all_qubits(self) -> list[int]:
         """Returns all qubit indices involved in this gate."""
         return sorted(list(set(self.controls + self.targets)))
 
@@ -70,7 +70,7 @@ class GateNode:
                 return abs((self.params[0] + other.params[0]) % (2 * 3.141592653589793)) < 1e-6
         return False
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "type": self.gate_type.value,
             "targets": self.targets,
@@ -107,7 +107,7 @@ class QuantumAST:
         self.num_clbits = num_clbits
         self.qreg = QuantumRegisterNode("q", num_qubits)
         self.creg = ClassicalRegisterNode("c", num_clbits) if num_clbits > 0 else None
-        self.gates: List[GateNode] = []
+        self.gates: list[GateNode] = []
 
     def clone(self) -> "QuantumAST":
         """Creates a deep copy of this circuit AST."""
@@ -205,7 +205,7 @@ class QuantumAST:
             self.measure(i, i)
         return self
 
-    def add_oracle(self, name: str, qubits: List[int]) -> "QuantumAST":
+    def add_oracle(self, name: str, qubits: list[int]) -> "QuantumAST":
         self.gates.append(GateNode(GateType.ORACLE, targets=qubits, label=f"Oracle:{name}"))
         return self
 
@@ -226,9 +226,9 @@ class QuantumAST:
                 qubit_depths[q] = current_max + 1
         return max(qubit_depths) if qubit_depths else 0
 
-    def get_statistics(self) -> Dict[str, Any]:
+    def get_statistics(self) -> dict[str, Any]:
         """Calculates full hardware and topological metrics."""
-        gate_counts: Dict[str, int] = {}
+        gate_counts: dict[str, int] = {}
         two_qubit_count = 0
         single_qubit_count = 0
 
@@ -264,7 +264,7 @@ class QuantumAST:
 
         # Step 1: Assign each gate to a time column
         qubit_cols = [0] * self.num_qubits
-        gate_placements: List[Tuple[GateNode, int]] = []
+        gate_placements: list[tuple[GateNode, int]] = []
 
         for gate in self.gates:
             if gate.gate_type == GateType.BARRIER:
@@ -320,6 +320,6 @@ class QuantumAST:
             lines.append(wire_str)
 
         if self.num_clbits > 0:
-            lines.append(f"c   : " + "=" * len(lines[0][6:]))
+            lines.append("c   : " + "=" * len(lines[0][6:]))
 
         return "\n".join(lines)

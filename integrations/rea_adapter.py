@@ -4,26 +4,24 @@ Integrates morluto/rea CLI & MCP contracts with scoped permissions,
 command timeouts, strict sandboxing, and structured cryptographic evidence capture.
 """
 
-import os
-import sys
-import json
-import re
 import hashlib
+import json
+import os
+import re
 import subprocess
-from typing import Dict, Any, List, Optional
-from pathlib import Path
+import sys
+from typing import Any
 
 # Ensure project root is available
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from core.rea_engine import ReverseEngineerQuantumEngine, READecompilationReport
+from core.rea_engine import ReverseEngineerQuantumEngine
 
 
 class REASecurityError(Exception):
     """Raised when an operation attempts to breach REA security boundaries."""
-    pass
 
 
 class REAInvestigationFinding:
@@ -34,7 +32,7 @@ class REAInvestigationFinding:
         target_path: str,
         finding_type: str,
         summary: str,
-        details: Dict[str, Any],
+        details: dict[str, Any],
         confidence: float = 1.0,
     ):
         self.target_path = target_path
@@ -43,7 +41,7 @@ class REAInvestigationFinding:
         self.details = details
         self.confidence = confidence
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "target_path": self.target_path,
             "finding_type": self.finding_type,
@@ -62,7 +60,7 @@ class REAInvestigationReport:
         target_path: str,
         mode: str,
         status: str,
-        findings: List[REAInvestigationFinding],
+        findings: list[REAInvestigationFinding],
         runtime_invoked: str,
         execution_time_ms: float,
         evidence_sha256: str = "",
@@ -87,7 +85,7 @@ class REAInvestigationReport:
         raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
         return hashlib.sha256(raw).hexdigest()
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "investigation_id": self.investigation_id,
             "target_path": self.target_path,
@@ -108,7 +106,7 @@ class REAAdapter:
     and produces verifiable evidence dossiers.
     """
 
-    def __init__(self, allowed_roots: Optional[List[str]] = None, timeout_seconds: int = 30):
+    def __init__(self, allowed_roots: list[str] | None = None, timeout_seconds: int = 30):
         default_roots = [
             PROJECT_ROOT,
             os.path.abspath(os.path.join(PROJECT_ROOT, "..")),
@@ -151,7 +149,7 @@ class REAAdapter:
         report = self.quantum_rea.reverse_engineer(content)
         elapsed_ms = (time.time() - start_time) * 1000.0
 
-        findings: List[REAInvestigationFinding] = []
+        findings: list[REAInvestigationFinding] = []
         # Finding 1: General AST metrics
         findings.append(
             REAInvestigationFinding(
@@ -214,7 +212,7 @@ class REAAdapter:
         if not os.path.isdir(validated_dir):
             raise ValueError(f"Target '{validated_dir}' is not a directory.")
 
-        findings: List[REAInvestigationFinding] = []
+        findings: list[REAInvestigationFinding] = []
         file_count = 0
         py_files = 0
         qasm_files = 0
@@ -303,7 +301,7 @@ class REAAdapter:
             pass
 
         # Fallback to local static JS scan when CLI/network is offline
-        js_findings: Dict[str, Any] = {"scanned_scripts": 0, "api_endpoints": [], "detected_imports": []}
+        js_findings: dict[str, Any] = {"scanned_scripts": 0, "api_endpoints": [], "detected_imports": []}
         if os.path.isdir(validated_path):
             for root, _, files in os.walk(validated_path):
                 for f in files:
