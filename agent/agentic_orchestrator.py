@@ -269,7 +269,7 @@ class AgenticQuantumSwarm:
         raw_ast, synth_report = self.agent_synthesis.synthesize(model)
 
         # 3. Optimizer Agent
-        working_ast, passes, conway_telemetry = self.agent_optimizer.optimize(raw_ast)
+        working_ast, _passes, conway_telemetry = self.agent_optimizer.optimize(raw_ast)
 
         # 4. REA Investigation Agent
         rea_report_dict = None

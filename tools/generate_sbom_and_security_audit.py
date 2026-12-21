@@ -48,8 +48,8 @@ def scan_for_secrets(root_dir: str) -> list[dict[str, Any]]:
                                         "type": name,
                                         "snippet": line.strip()[:60] + "...",
                                     })
-                except Exception:
-                    pass
+                except OSError as exc:
+                    findings.append({"file": rel_path, "line": 0, "type": "READ_ERROR", "snippet": str(exc)[:60]})
 
     return findings
 

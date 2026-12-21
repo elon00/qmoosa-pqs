@@ -61,7 +61,7 @@ ART.mkdir(parents=True, exist_ok=True)
 
 # Discover git commit SHA
 try:
-    p_git = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, capture_output=True)
+    p_git = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, capture_output=True, check=False)
     commit_sha = p_git.stdout.strip() if p_git.returncode == 0 else "unknown"
 except Exception:
     commit_sha = "unknown"
@@ -81,7 +81,7 @@ def gate(name: str, passed: bool, evidence):
     return passed
 
 def run_cmd(cmd):
-    p = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
+    p = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True, check=False)
     return p.returncode == 0, (p.stdout + "\n" + p.stderr)[-12000:]
 
 # ---------------------------------------------------------

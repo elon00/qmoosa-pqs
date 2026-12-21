@@ -15,7 +15,7 @@ from typing import Any
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 try:
-    from core.ast_circuit import GateNode, GateType, QuantumAST
+    from core.ast_circuit import GateType, QuantumAST
 except ImportError:
     from .ast_circuit import GateType, QuantumAST
 

@@ -221,7 +221,7 @@ class REAAdapter:
         for root, _, files in os.walk(validated_dir):
             for file in files:
                 file_count += 1
-                full_p = os.path.join(root, file)
+                _full_p = os.path.join(root, file)
                 ext = os.path.splitext(file)[1].lower()
                 if ext == ".py":
                     py_files += 1
@@ -275,6 +275,7 @@ class REAAdapter:
                 text=True,
                 timeout=self.timeout_seconds,
                 shell=False,
+                check=False,
             )
             if proc.returncode == 0 and proc.stdout.strip().startswith("{"):
                 cli_data = json.loads(proc.stdout)

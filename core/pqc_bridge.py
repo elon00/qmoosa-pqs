@@ -13,7 +13,7 @@ from typing import Any
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 try:
-    from core.ast_circuit import GateType, QuantumAST
+    from core.ast_circuit import QuantumAST
     from core.pqc_crypto import ML_DSA_65, ML_KEM_768, PQCKATRunner
 except ImportError:
     from .ast_circuit import QuantumAST

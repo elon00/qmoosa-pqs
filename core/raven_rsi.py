@@ -113,7 +113,7 @@ class RavenRSIEngine:
                     self.best_fitness = data.get("best_fitness", 0.0)
                     return rules
             except Exception:
-                pass
+                rules = []
 
         # Seed baseline verified peephole rules
         baseline = [
@@ -166,11 +166,9 @@ class RavenRSIEngine:
             # Mutation & Discovery: Attempt new rule hypothesis
             new_rule = self._hypothesize_mutation()
             rule_accepted = False
-            if new_rule:
-                # Rigorous equivalence verification
-                if self._verify_rule_formal_equivalence(new_rule):
-                    self.discovered_rules.append(new_rule)
-                    rule_accepted = True
+            if new_rule and self._verify_rule_formal_equivalence(new_rule):
+                self.discovered_rules.append(new_rule)
+                rule_accepted = True
 
             improved = current_fitness > self.best_fitness
             if improved:

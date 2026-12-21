@@ -30,7 +30,7 @@ class REASubroutineMatch:
         metadata: dict[str, Any] | None = None,
     ):
         self.subroutine_name = subroutine_name
-        self.qubits = sorted(list(set(qubits)))
+        self.qubits = sorted(set(qubits))
         self.start_gate_idx = start_gate_idx
         self.end_gate_idx = end_gate_idx
         self.confidence = confidence
@@ -100,7 +100,6 @@ class ReverseEngineerQuantumEngine:
         lines = [line.strip() for line in qasm_str.split("\n") if line.strip() and not line.strip().startswith("//")]
         
         num_qubits = 1
-        gates: list[GateNode] = []
 
         # Find qubit register declaration (qreg q[N]; or qubit[N] q;)
         for line in lines:
@@ -235,7 +234,7 @@ class ReverseEngineerQuantumEngine:
         elif isinstance(ast_or_qasm, QuantumAST):
             ast = ast_or_qasm
         else:
-            raise ValueError(f"Unsupported input type for REA: {type(ast_or_qasm)}")
+            raise TypeError(f"Unsupported input type for REA: {type(ast_or_qasm)}")
 
         stats = ast.get_statistics()
         detected_subroutines = self._detect_subroutines(ast)
@@ -271,18 +270,23 @@ class ReverseEngineerQuantumEngine:
         # 1. Detect Bell State / Entangled Pair Pattern: H(i) followed by CX(i, j)
         for i in range(n_gates - 1):
             g1, g2 = gates[i], gates[i + 1]
-            if g1.gate_type == GateType.H and g2.gate_type == GateType.CX:
-                if len(g1.targets) > 0 and len(g2.controls) > 0 and g1.targets[0] == g2.controls[0]:
-                    matches.append(
-                        REASubroutineMatch(
-                            subroutine_name="Bell_State_Pair",
-                            qubits=[g1.targets[0], g2.targets[0]],
-                            start_gate_idx=i,
-                            end_gate_idx=i + 1,
-                            confidence=0.98,
-                            metadata={"bell_type": "Phi_Plus"},
-                        )
+            if (
+                g1.gate_type == GateType.H
+                and g2.gate_type == GateType.CX
+                and len(g1.targets) > 0
+                and len(g2.controls) > 0
+                and g1.targets[0] == g2.controls[0]
+            ):
+                matches.append(
+                    REASubroutineMatch(
+                        subroutine_name="Bell_State_Pair",
+                        qubits=[g1.targets[0], g2.targets[0]],
+                        start_gate_idx=i,
+                        end_gate_idx=i + 1,
+                        confidence=0.98,
+                        metadata={"bell_type": "Phi_Plus"},
                     )
+                )
 
         # 2. Detect GHZ Entanglement Cascade: H(0) followed by sequential CX(0, 1), CX(1, 2) or CX(0, k)
         ghz_qubits: set[int] = set()
@@ -347,7 +351,7 @@ class ReverseEngineerQuantumEngine:
         if len(h_starts) >= 2 and len(x_after) >= 2:
             return REASubroutineMatch(
                 subroutine_name="Grover_Diffuser",
-                qubits=list(set(q for g in gates for q in g.all_qubits)),
+                qubits=list({q for g in gates for q in g.all_qubits}),
                 start_gate_idx=0,
                 end_gate_idx=len(gates) - 1,
                 confidence=0.88,
@@ -452,13 +456,27 @@ class ReverseEngineerQuantumEngine:
         return model
 
     def _evaluate_param(self, expr_str: str) -> float:
-        """Safely evaluates numeric and mathematical expressions in QASM parameters."""
-        expr_clean = expr_str.strip().lower()
-        expr_clean = expr_clean.replace("pi", str(math.pi))
+        """Safely evaluates numeric and arithmetic expressions in QASM parameters without eval()."""
+        import ast as _ast
+        import operator as _op
+
+        expr_clean = expr_str.strip().lower().replace("pi", str(math.pi))
+        ops = {_ast.Add: _op.add, _ast.Sub: _op.sub, _ast.Mult: _op.mul, _ast.Div: _op.truediv}
+
+        def _eval_node(node: _ast.AST) -> float:
+            if isinstance(node, _ast.Expression):
+                return _eval_node(node.body)
+            if isinstance(node, _ast.Constant) and isinstance(node.value, (int, float)):
+                return float(node.value)
+            if isinstance(node, _ast.UnaryOp) and isinstance(node.op, (_ast.UAdd, _ast.USub)):
+                v = _eval_node(node.operand)
+                return v if isinstance(node.op, _ast.UAdd) else -v
+            if isinstance(node, _ast.BinOp) and type(node.op) in ops:
+                return float(ops[type(node.op)](_eval_node(node.left), _eval_node(node.right)))
+            raise ValueError(f"Unsupported expression node: {type(node).__name__}")
+
         try:
-            # Safe evaluation for math expressions: numbers, +, -, *, /, (, )
-            if re.match(r"^[\d\.\s\+\-\*\/\(\)]+$", expr_clean):
-                return float(eval(expr_clean, {"__builtins__": None}, {}))
-        except Exception:
-            pass
-        return 0.0
+            tree = _ast.parse(expr_clean, mode="eval")
+            return _eval_node(tree)
+        except (SyntaxError, ValueError, ZeroDivisionError):
+            return 0.0

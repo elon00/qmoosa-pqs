@@ -1,0 +1,4 @@
+[tool.ruff.lint]
+# BLE001: QPU HTTP polling/fallback boundaries intentionally tolerate transient provider/network errors.
+# RUF012: Static read-only lookup dicts (PATTERNS, PROFILES, SCHEMES, PROVIDERS) are never mutated at runtime.
+ignore = ["BLE001", "RUF012"]
